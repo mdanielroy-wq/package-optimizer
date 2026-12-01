@@ -1,0 +1,29 @@
+{
+ "fetchedAt": "2026-12-01T11:40:21+00:00",
+ "cities": {
+  "blr": {
+   "packages": 69,
+   "tests": 580
+  },
+  "del": {
+   "packages": 69,
+   "tests": 563
+  },
+  "hyd": {
+   "packages": 69,
+   "tests": 528
+  },
+  "mum": {
+   "packages": 69,
+   "tests": 538
+  },
+  "pnq": {
+   "packages": 69,
+   "tests": 539
+  },
+  "chn": {
+   "packages": 70,
+   "tests": 581
+  }
+ }
+}
