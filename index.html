@@ -6,350 +6,481 @@
 <title>Package Optimizer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: bright, friendly, Orange Health app energy; still exact about prices.
-   IDEA: a lab counter: test tubes in brand colours, each package a colour-coded kit.
-   PICTURE: orange hero band with a rack of tubes and the search bar sitting in it.
-   COLOUR and TYPE: OH orange dominant, OH green for savings, theme colours per package family; Montserrat.
-   LAYOUT: hero with search, basket, three colour stat tiles, ranked colour-coded package cards. */
+/* VOICE: a counter tool for sales and care agents — fast, plain, numbers first.
+   IDEA: a lab price card: pick the tests on the prescription, see the cheapest way to get them.
+   PICTURE: the working tool itself — search, chosen tests, the best plan in large type.
+   COLOUR and TYPE: Orange Health orange for the brand stripe and focus, green for savings, Montserrat.
+   LAYOUT: search + best plan up top, package cards below, stack under 600px. */
 :root{color-scheme:light dark;
- --bg:light-dark(#fff8f0,#15171a);--card:light-dark(#ffffff,#1e2125);--soft:light-dark(#f5f5f5,#262a2f);--line:light-dark(#f0e4d6,#30353b);
- --ink:light-dark(#2b2b2b,#eceff1);--mute:light-dark(#5f6262,#a3a8ad);--or:#F7941D;--or2:#FF6B35;--gr:#17A578;--grd:light-dark(#0f7a58,#4DC9A1)}
+--bg:light-dark(#fff,#151514);--panel:light-dark(#f5f5f5,#1f1f1e);--ink:light-dark(#333,#ececea);--mute:light-dark(#616262,#a9aaa9);
+--line:light-dark(#e0e0e0,#343433);--or:#F7941D;--or-soft:light-dark(#FFF4E6,#3a2a14);--gr:light-dark(#127f5d,#4DC9A1);--gr-soft:light-dark(#E5F7F1,#14302a);
+--warn:light-dark(#8a5a00,#FFCB84)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
-.hero{position:relative;background:radial-gradient(circle at 85% 20%,#FFB653 0,transparent 45%),linear-gradient(120deg,#F7941D 0%,#FF7A2F 55%,#F25C2A 100%);color:#fff;overflow:hidden}
-.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#17A578 0 35%,#FFCB84 35% 65%,#7B61FF 65%)}
-.nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1180px;margin:0 auto;padding:18px max(4vw,16px) 0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
-.brand .dot{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.15)}
-.brand .dot i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFB653,#F7941D 65%)}
-.city{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.2);border-radius:999px;padding:4px 4px 4px 16px;font-weight:600;font-size:14px}
-.city select{height:40px;border:0;border-radius:999px;background:#fff;color:#2b2b2b;padding:0 14px;font-size:15px;font-weight:600;cursor:pointer}
-.herobody{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:center;max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 46px}
-h1{font-size:clamp(30px,4.6vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
-.lead{margin:0 0 22px;font-size:17px;max-width:560px;opacity:.95}
-.searchwrap{position:relative}
-#q{width:100%;height:62px;border:0;border-radius:18px;padding:0 20px 0 54px;font-size:17px;background:#fff;color:#2b2b2b;outline:none;box-shadow:0 14px 34px rgba(120,40,0,.28)}
-#q:focus{box-shadow:0 0 0 5px rgba(255,255,255,.55),0 14px 34px rgba(120,40,0,.28)}
-.searchwrap svg{position:absolute;left:18px;top:19px;pointer-events:none}
-#sugg{position:absolute;z-index:5;left:0;right:0;top:68px;background:var(--card);color:var(--ink);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.2);max-height:420px;overflow:auto;display:none}
-#sugg button{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;padding:12px 18px;min-height:48px;cursor:pointer;border-bottom:1px solid var(--line)}
-#sugg button:hover,#sugg button.on{background:light-dark(#FFF4E6,#3a2a14)}
-#sugg .nm{font-weight:600}#sugg .hint{font-size:13px;color:var(--mute)}
-.pop{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.pop button{border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;font-size:14px;font-weight:600}
-.pop button:hover{background:#fff;color:#E5731A}
-.art{width:100%;max-width:400px;justify-self:end}
-.price{white-space:nowrap;font-weight:700}
-main{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 64px}
-.basket{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.basket:not(:empty){margin-bottom:6px}
-.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 6px 6px 14px;background:var(--card);border:2px solid var(--c,#F7941D);font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.chip .price{color:var(--c,#F7941D)}
-.chip button{border:0;background:var(--c,#F7941D);color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1}
-.link{border:0;background:none;color:var(--grd);font-weight:700;cursor:pointer;padding:8px;font-size:14px}
-.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:18px 0 8px}
-.stat{border-radius:20px;padding:18px 20px;color:#fff;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.08)}
-.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.14)}
-.stat b{display:block;font-size:clamp(26px,3.4vw,34px);line-height:1.15;font-weight:800}
-.stat span{font-size:13px;font-weight:500;opacity:.95}
-.s1{background:linear-gradient(135deg,#5B6CFF,#7B61FF)}
-.s2{background:linear-gradient(135deg,#17A578,#0E8F68)}
-.s3{background:linear-gradient(135deg,#F7941D,#F2622A)}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:26px 0 14px}
-.bar h2{font-size:22px;margin:0;font-weight:800}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
-.ctl select{height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:15px}
-.ctl label{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:500}
-.ctl input[type=checkbox]{width:18px;height:18px;accent-color:var(--or)}
-.card{background:var(--card);border-radius:22px;margin-bottom:16px;overflow:hidden;box-shadow:0 6px 20px rgba(150,80,0,.08);border:1px solid var(--line)}
-.card.top{box-shadow:0 0 0 3px #17A578,0 10px 28px rgba(23,165,120,.2)}
-.ch{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:16px 20px;background:var(--tint)}
-.who{display:flex;gap:14px;align-items:center}
-.badge{width:46px;height:46px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 14px color-mix(in srgb,var(--c) 40%,transparent)}
-.pn{font-weight:800;font-size:18px;line-height:1.25}
-.fam{font-size:13px;font-weight:700;color:var(--cd)}
-.rank{display:inline-block;margin-left:8px;background:#17A578;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;vertical-align:2px}
-.pr{text-align:right}.pr b{font-size:26px;font-weight:800;color:var(--cd)}.pr s{color:var(--mute);font-size:14px;margin-left:6px}
-.cb{padding:14px 20px 16px}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--soft);color:var(--mute)}
-.pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px;margin-top:6px}
-.pill.save{background:light-dark(#E5F7F1,#14322a);color:var(--grd)}.pill.more{background:light-dark(#EEF0FF,#25264a);color:light-dark(#4a46c9,#aab0ff)}
-.add{font-size:13px;color:var(--mute);margin-top:4px}
-.cov{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.cv{font-size:13px;border-radius:10px;padding:5px 11px;font-weight:600}
-.cv.y{background:#17A578;color:#fff}.cv.p{background:light-dark(#FFF4E6,#3a2a14);color:light-dark(#a3530c,#FFCB84)}.cv.n{background:var(--soft);color:var(--mute);text-decoration:line-through}
-.meter{height:8px;border-radius:999px;background:var(--soft);margin-top:12px;overflow:hidden}.meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--c),#17A578)}
-details{margin-top:12px}summary{cursor:pointer;color:var(--cd);font-weight:700;font-size:14px;min-height:36px;display:flex;align-items:center}
-.sys{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.sys span{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;color:#fff;background:var(--sc)}
-.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
-.tb{border-radius:14px;padding:12px 14px;font-size:14px;background:var(--soft);border-top:4px solid var(--sc,#c9c9c9)}
-.tb.hit{background:light-dark(#E5F7F1,#14322a);border-top-color:#17A578}
-.tb h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
-.tb h4 span:last-child{background:var(--card);border-radius:999px;padding:0 8px;font-size:12px;line-height:20px;height:20px}
-.tb ul{margin:0;padding-left:18px;color:var(--mute)}.tb li.hit{color:var(--grd);font-weight:700}
-.empty{border-radius:22px;padding:30px;text-align:center;color:var(--mute);background:var(--card);border:2px dashed var(--line)}
-.empty b{color:var(--ink);font-size:18px}
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:18px;text-align:left}
-.how div{border-radius:18px;padding:16px;background:var(--soft);color:var(--ink);font-size:14px}
-.how b{display:block;font-size:15px;margin-bottom:4px;color:var(--c)}
-.src{font-size:13px;color:var(--mute);margin-top:28px;text-align:center}
-:focus-visible{outline:3px solid #7B61FF;outline-offset:2px}
-@media(max-width:760px){.herobody{grid-template-columns:1fr;padding-bottom:40px}.art{display:none}}
-@media(max-width:600px){.pr{text-align:left}.ch{flex-direction:column;align-items:flex-start;gap:8px}}
-@media(prefers-reduced-motion:no-preference){.card{animation:in .3s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}
- .tube{animation:bob 3.5s ease-in-out infinite}.tube:nth-child(2){animation-delay:.4s}.tube:nth-child(3){animation-delay:.8s}.tube:nth-child(4){animation-delay:1.2s}
- @keyframes bob{50%{transform:translateY(-6px)}}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.stripe{height:8px;background:linear-gradient(90deg,var(--or) 0 65%,#17A578 65% 100%)}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+label.city{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}
+select,input,button{font:inherit;font-size:16px;color:var(--ink)}
+select{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.tool{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px}
+.searchbox{position:relative}
+.searchbox input{width:100%;height:56px;border:2px solid var(--ink);border-radius:10px;padding:0 16px;background:var(--bg)}
+.searchbox input:focus{border-color:var(--or);outline:none}
+#sugg{position:absolute;left:0;right:0;top:60px;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0003;max-height:420px;overflow:auto;display:none}
+#sugg.open{display:block}
+.opt{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt[aria-selected=true],.opt:hover{background:var(--or-soft)}
+.opt b{font-weight:600}.opt small{display:block;color:var(--mute);font-size:13px}
+.opt .pr{white-space:nowrap;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 6px 4px 12px;border-radius:999px;background:var(--or-soft);border:1px solid var(--or);font-size:14px;font-weight:600}
+.chip button{border:0;background:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;color:var(--ink)}
+.chip button:hover{background:var(--or)}
+.hint{color:var(--mute);font-size:14px;margin:12px 0 4px}
+.quick{display:flex;flex-wrap:wrap;gap:8px}
+.quick button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px dashed var(--line);background:none;cursor:pointer;font-size:14px}
+.quick button:hover{border-color:var(--or)}
+.best{background:var(--panel);border-radius:14px;padding:20px 22px;border-top:6px solid #17A578}
+.best .lbl{font-size:14px;font-weight:600;color:var(--mute);margin:0}
+.best .big{font-size:clamp(34px,5vw,48px);font-weight:800;line-height:1.05;margin:6px 0;white-space:nowrap}
+.best .what{font-weight:700;font-size:18px;margin:0 0 6px}
+.best .save{color:var(--gr);font-weight:700}
+.best ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:18px}
+.bar h2{font-size:20px;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px}
+.ctl label{display:flex;gap:6px;align-items:center;min-height:44px}
+.ctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--or)}
+.list{display:grid;gap:14px;margin-top:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg)}
+.card.top{border:2px solid #17A578}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:start}
+.card h3{margin:0;font-size:18px;line-height:1.25}
+.price{text-align:right;white-space:nowrap}
+.price b{font-size:22px}.price s{color:var(--mute);font-size:14px;margin-left:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;padding:2px 8px;border-radius:6px;background:var(--panel);color:var(--mute);white-space:nowrap}
+.tag.g{background:var(--gr-soft);color:var(--gr);font-weight:600}
+.cov{display:grid;gap:4px;margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:14px}
+.cov div{display:flex;justify-content:space-between;gap:10px}
+.cov div span:last-child{white-space:nowrap;text-align:right}
+.ok{color:var(--gr);font-weight:600}.part{color:var(--warn);font-weight:600}.no{color:var(--mute)}
+.plan{margin-top:10px;font-size:15px}
+.plan b{white-space:nowrap}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px;display:flex;align-items:center;color:var(--gr)}
+.tests{display:grid;gap:10px;margin-top:8px}
+.t{border-left:3px solid var(--line);padding-left:10px}
+.t.hit{border-left-color:var(--or)}
+.t b{font-size:14px}.t .ps{font-size:13px;color:var(--mute);line-height:1.6}
+mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;border-radius:3px;outline:1px solid var(--or)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.tat{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:2px 9px;border-radius:6px;background:var(--or-soft);color:var(--ink);border:1px solid var(--or);white-space:nowrap}
+.tat svg{width:13px;height:13px;flex:none}
+.tatrow{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--or);font-size:15px}
+.tatrow svg{width:22px;height:22px;flex:none;color:var(--or)}
+.tatrow b{font-size:18px}
+.status{font-size:13px;color:var(--mute);margin-top:6px}
+footer{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:2px solid var(--line)}
+.tabs button{min-height:44px;padding:0 18px;border:0;background:none;cursor:pointer;font-weight:700;font-size:16px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--or)}
+[hidden]{display:none!important}
+.hits{display:grid;gap:8px;margin-top:10px}
+.hit{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;width:100%;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-size:15px}
+.hit:hover{border-color:var(--or)}
+.hit[aria-selected=true]{border:2px solid var(--or);background:var(--or-soft)}
+.hit b{font-weight:600}.hit small{display:block;color:var(--mute);font-size:13px}
+.hit .pr{white-space:nowrap;font-weight:700}
+.aka{font-size:13px;color:var(--mute);margin:10px 0 0}
+#tdetail .tag,.best .tag{background:var(--bg)}
+#tdetail .big s{font-size:16px;color:var(--mute);font-weight:400;margin-left:8px}
+@media(min-width:761px){#tdetail{position:sticky;top:16px;align-self:start}}
+.plist{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.plist li{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:14px;display:flex;gap:8px}
+.plist li span{color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.go{margin-top:12px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #17A578;background:var(--gr-soft);color:var(--gr);font-weight:700;cursor:pointer;font-size:15px}
+.go:hover{background:#17A578;color:#fff}
+.count{color:var(--mute);font-size:14px;margin:14px 0 0}
+@media(max-width:760px){.tool{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.price{text-align:left}.searchbox input{height:52px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+/* ---- colour layer ---- */
+:root{--bg:light-dark(#fffaf3,#151514);--card:light-dark(#fff,#1f1f1e);--gdeep:light-dark(#0b5e45,#80D9BC)}
+.hero{background:radial-gradient(circle at 92% 10%,#FFCB84 0 120px,transparent 121px),radial-gradient(circle at 80% 120%,#17A578 0 140px,transparent 141px),linear-gradient(120deg,#F7941D,#F5821F);color:#2b1700;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:40%;width:220px;height:220px;border-radius:50%;background:#FFB653;opacity:.55}
+.hband{position:relative;z-index:1;padding-bottom:0}
+.hero h1{color:#2b1700}.hero .sub,.hero .status{color:#3d2400}.hero .status{font-weight:600}
+.hero label.city{color:#2b1700}.hero select{background:#fff;color:#333;border-color:#fff}
+.hero .tabs{border-bottom:0;margin-top:22px;gap:8px}
+.hero .tabs button{color:#3d2400;border:0;border-radius:12px 12px 0 0;background:#ffffff59;margin:0;padding:0 22px}
+.hero .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.mainband{padding-top:24px}
+.searchbox input{border-color:#F7941D;background:var(--card);box-shadow:0 6px 20px #f7941d26}
+.best{background:linear-gradient(160deg,var(--gr-soft),var(--card) 70%);border:1px solid #80D9BC;border-top:8px solid #17A578;box-shadow:0 10px 30px #17a5781f}
+.best .big{color:var(--gdeep)}
+.chip{background:#F7941D;border-color:#F7941D;color:#2b1700}
+.chip button{color:#2b1700}.chip button:hover{background:#fff6}
+.quick button{border:0;background:var(--card);box-shadow:0 1px 0 var(--line),0 0 0 1px #FFCB84 inset;color:var(--ink)}
+.quick button:nth-child(3n+2){box-shadow:0 0 0 1px #80D9BC inset}
+.quick button:hover{background:var(--or-soft)}
+.card{background:var(--card);border-left:6px solid #FFCB84;box-shadow:0 4px 16px #0000000d}
+.card.top{border:2px solid #17A578;border-left:8px solid #17A578;background:linear-gradient(90deg,var(--gr-soft),var(--card) 40%)}
+.card .price b{color:var(--gdeep)}
+.tag.tg{background:var(--gr-soft);color:var(--gdeep);font-weight:600}
+.tag.to{background:var(--or-soft);color:var(--ink);font-weight:600}
+@media(max-width:600px){.hero{background:radial-gradient(circle at 105% -5%,#FFCB84 0 90px,transparent 91px),linear-gradient(120deg,#F7941D,#F5821F)}.hero::after{display:none}.hero .tabs button{padding:0 14px;flex:1}}
+.tag.g{background:#17A578;color:#fff}
+.cov{background:var(--bg);border:1px dashed var(--line)}
+.hit{background:var(--card)}
+.plist li{background:var(--card);border:0;box-shadow:inset 4px 0 0 #FFB653}
+.plist li:nth-child(even){box-shadow:inset 4px 0 0 #4DC9A1}
+#tdetail .tag,.best .tag{background:var(--card)}
+.tatrow{background:var(--or-soft);border:0}
+.go{background:#17A578;color:#fff;border-color:#17A578}.go:hover{background:#0f8a63}
+.bar{border-top:0}
+.bar h2{font-size:22px}
+select{background:var(--card)}
 </style>
 </head>
 <body>
-<section class="hero">
- <div class="nav">
-  <div class="brand"><span class="dot"><i></i></span>Package Optimizer</div>
-  <label class="city">City <select id="city" aria-label="City">
-   <option value="blr">Bangalore</option><option value="del">Delhi / NCR</option><option value="hyd">Hyderabad</option>
-   <option value="mum">Mumbai</option><option value="pnq">Pune</option><option value="chn">Chennai</option>
-  </select></label>
- </div>
- <div class="herobody">
-  <div>
-   <h1>Find the package that covers every test</h1>
-   <p class="lead">Search a test, alias or parameter. Add as many as the customer needs and see which package gets them all for the least money.</p>
-   <div class="searchwrap">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7941D" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-    <input id="q" type="search" autocomplete="off" placeholder="Loading tests…" aria-label="Search tests" disabled>
-    <div id="sugg" role="listbox"></div>
-   </div>
-   <div class="pop" id="pop"></div>
+<div class="hero"><div class="band hband">
+  <header>
+    <div>
+      <h1>Package Optimizer</h1>
+      <p class="sub">Look up any test to see its parameters, or find every package that includes it and the cheapest way to get all your tests.</p>
+    </div>
+    <label class="city">City
+      <select id="city">
+        <option value="del">Delhi NCR</option><option value="blr">Bangalore</option><option value="hyd">Hyderabad</option>
+        <option value="mum">Mumbai</option><option value="pnq">Pune</option><option value="chn">Chennai</option>
+      </select>
+    </label>
+  </header>
+  <div class="status" id="status">Loading catalogue…</div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-packages" data-tab="packages" aria-selected="true">Package finder</button>
+    <button role="tab" id="tab-tests" data-tab="tests" aria-selected="false">Test lookup</button>
   </div>
-  <svg class="art" viewBox="0 0 400 300" aria-hidden="true">
-   <ellipse cx="200" cy="272" rx="170" ry="16" fill="rgba(120,40,0,.18)"/>
-   <rect x="40" y="200" width="320" height="26" rx="10" fill="#fff"/><rect x="40" y="218" width="320" height="8" rx="4" fill="#FFDFB5"/>
-   <rect x="58" y="226" width="14" height="44" rx="5" fill="#fff"/><rect x="328" y="226" width="14" height="44" rx="5" fill="#fff"/>
-   <g class="tube"><rect x="78" y="70" width="44" height="150" rx="22" fill="rgba(255,255,255,.35)"/><rect x="78" y="130" width="44" height="90" rx="22" fill="#7B61FF"/><rect x="74" y="54" width="52" height="24" rx="8" fill="#5B6CFF"/><rect x="86" y="88" width="8" height="110" rx="4" fill="rgba(255,255,255,.45)"/></g>
-   <g class="tube"><rect x="148" y="40" width="44" height="180" rx="22" fill="rgba(255,255,255,.35)"/><rect x="148" y="100" width="44" height="120" rx="22" fill="#17A578"/><rect x="144" y="24" width="52" height="24" rx="8" fill="#0E8F68"/><rect x="156" y="58" width="8" height="140" rx="4" fill="rgba(255,255,255,.45)"/></g>
-   <g class="tube"><rect x="218" y="60" width="44" height="160" rx="22" fill="rgba(255,255,255,.35)"/><rect x="218" y="140" width="44" height="80" rx="22" fill="#E5484D"/><rect x="214" y="44" width="52" height="24" rx="8" fill="#C7343A"/><rect x="226" y="78" width="8" height="120" rx="4" fill="rgba(255,255,255,.45)"/></g>
-   <g class="tube"><rect x="288" y="80" width="44" height="140" rx="22" fill="rgba(255,255,255,.35)"/><rect x="288" y="120" width="44" height="100" rx="22" fill="#FFD23F"/><rect x="284" y="64" width="52" height="24" rx="8" fill="#F2B705"/><rect x="296" y="98" width="8" height="100" rx="4" fill="rgba(255,255,255,.45)"/></g>
-   <circle cx="350" cy="40" r="10" fill="rgba(255,255,255,.4)"/><circle cx="40" cy="110" r="14" fill="rgba(255,255,255,.25)"/><circle cx="372" cy="150" r="6" fill="#fff"/>
-  </svg>
- </div>
-</section>
-<main>
- <div class="basket" id="basket"></div>
- <div id="out"></div>
- <p class="src" id="src"></p>
-</main>
+</div></div>
+<div class="band mainband">
+
+  <section class="tool" id="testView" hidden>
+    <div>
+      <div class="searchbox"><input id="tq" type="search" autocomplete="off" placeholder="Type a test, short name or parameter — e.g. TFT, CBC, LFT" aria-label="Look up a test"></div>
+      <div id="tquickWrap"><p class="hint">Common tests</p><div class="quick" id="tquick"></div></div>
+      <p class="count" id="tcount"></p>
+      <div class="hits" id="tres" role="listbox" aria-label="Matching tests"></div>
+    </div>
+    <div class="best" id="tdetail"></div>
+  </section>
+
+  <section class="tool" id="optTool">
+    <div>
+      <div class="searchbox">
+        <input id="q" type="search" autocomplete="off" placeholder="Search a test or parameter — e.g. HbA1c, TSH, Vitamin D" aria-label="Search tests" role="combobox" aria-expanded="false" aria-controls="sugg">
+        <div id="sugg" role="listbox"></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div id="quickWrap">
+        <p class="hint">Common tests</p>
+        <div class="quick" id="quick"></div>
+      </div>
+    </div>
+    <div class="best" id="best"></div>
+  </section>
+</div>
+
+<div class="band" id="optList">
+  <div class="bar">
+    <h2 id="listTitle">Packages</h2>
+    <div class="ctl">
+      <label>Sort <select id="sort">
+        <option value="plan">Lowest total for my tests</option>
+        <option value="price">Package price</option>
+        <option value="params">Most parameters</option>
+        <option value="perParam">Price per parameter</option>
+        <option value="tat">Fastest TAT</option>
+      </select></label>
+      <label>Gender <select id="gender"><option value="">Any</option><option value="male">Male</option><option value="female">Female</option></select></label>
+      <label><input type="checkbox" id="partial"> Show partial matches</label>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="band"><footer>Data: Orange Health Cerebro search API (live when reachable, otherwise the bundled snapshot). Prices are consumer prices in ₹ for the chosen city. "Partial" means the package has some, not all, of a test's parameters.</footer></div>
+
 <script>
 {
-const API = c => `https://cerebro.orangehealth.in/api/v3/search/aggregated?query=&city_code=${c}&limit=1000`;
-const POPULAR = ['HbA1c','Thyroid','Lipid','Vitamin D','CBC','Vitamin B12','Liver Function','Kidney Function'];
+const API = c => `https://cerebro.orangehealth.in/api/v3/search/aggregated?query=a&city_code=${c}&limit=1000`;
+const QUICK = ['Complete Blood Count','HbA1c','Thyroid','Vitamin D','Vitamin B12','Lipid Profile','Liver Function','Kidney Function','Iron','Urine Complete'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const rs = n => n == null ? '—' : '₹' + Math.round(n).toLocaleString('en-IN');
-const norm = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}} };
+const inr = n => n == null ? '—' : '₹' + Number(n).toLocaleString('en-IN');
+const norm = s => String(s || '').toLowerCase().replace(/haem/g, 'hem').replace(/[^a-z0-9]+/g, ' ').trim();
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('po_' + k)) ?? d } catch { return d } },
+                set(k, v) { try { localStorage.setItem('po_' + k, JSON.stringify(v)) } catch {} } };
 
-const FAM = [
-  [/allergy|immunocap/i,'Allergy','#0EA5A4'],[/women|pcod|antenatal|fertility|female/i,'Women','#E0457B'],[/\bmen\b|male/i,'Men','#3B6FE0'],
-  [/diabet|glucose|gtt|glp/i,'Diabetes','#7B61FF'],[/fever|dengue|malaria|influenza|flu|covid/i,'Fever & infection','#E5484D'],
-  [/std/i,'Sexual health','#B5179E'],[/thyroid/i,'Thyroid','#2A9D8F'],[/heart|cardiac/i,'Heart','#D62839'],[/cancer|chemo/i,'Cancer care','#6D597A'],
-  [/child|kid|infant/i,'Kids','#F2B705'],[/senior/i,'Senior','#8D6E63'],[/vitamin|hair|weight|gut/i,'Wellness','#17A578'],[/full body|checkup/i,'Full body','#F7941D']];
-const SYS = ['#F7941D','#17A578','#7B61FF','#E0457B','#3B6FE0','#0EA5A4','#E5484D','#F2B705','#6D597A','#2A9D8F'];
-const sysColor = n => { let h = 0; for(const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return SYS[h % SYS.length]; };
-const fam = name => { for(const [re,l,c] of FAM) if(re.test(name)) return {l,c}; return {l:'Package',c:'#F7941D'}; };
-const ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>';
-const CHIPC = ['#F7941D','#17A578','#7B61FF','#E0457B','#3B6FE0','#0EA5A4'];
-let DB = null, picked = [], sel = -1, opts = { sort:'plan', partial:false, gender:'all' };
+let DB = null, picked = store.get('picked', []), cursor = -1, opts = [];
 
-async function getJSON(url, ms){
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
-  try { const r = await fetch(url, {signal:ctl.signal}); if(!r.ok) throw 0; return await r.json(); } finally { clearTimeout(t); }
+const paramsOf = t => {
+  const p = (t.parameters || []).map(x => x.name).filter(Boolean);
+  if (p.length) return p;
+  if ((t.groupTests || []).length) return t.groupTests;
+  return [t.testName];
+};
+
+const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const tatLabel = h => h == null ? '' : h <= 48 ? `${h} hours` : `${Math.ceil(h / 24)} days`;
+function tatText(x) {
+  if (!x) return '';
+  const base = tatLabel(x.h) || x.s;
+  const date = DB && DB.src === 'live' && x.s && !/hour/i.test(x.s) ? ` · by ${x.s}` : '';
+  return base ? base + date : '';
 }
+const tatTag = x => tatText(x) ? `<span class="tat">${CLOCK}TAT ${esc(tatText(x))}</span>` : '';
+const maxTat = list => { const hs = list.map(x => x.h).filter(h => h != null); return hs.length ? { h: Math.max(...hs), s: list.find(x => x.h === Math.max(...hs))?.s || '' } : null; };
 
-async function load(city){
-  $('q').disabled = true; $('q').placeholder = 'Loading tests…'; $('out').innerHTML = '';
-  let raw = null, live = false, asOf = '';
-  try { raw = await getJSON(API(city), 8000); live = !!(raw && raw.packages && raw.packages.length); } catch(e) {}
-  if(!live){
-    try { raw = await getJSON(`data/${city}.json`, 15000); const m = await getJSON('data/meta.json', 5000).catch(() => null); asOf = m && m.fetchedAt ? new Date(m.fetchedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : ''; }
-    catch(e) { $('out').innerHTML = `<div class="empty">Couldn't load prices for this city. Check your connection and reload.</div>`; return; }
-  }
-  DB = build(raw);
-  $('src').textContent = (live ? 'Live prices from Orange Health catalog.' : `Prices from saved catalog snapshot${asOf ? ' of ' + asOf : ''}.`) + ` ${DB.pkgs.length} packages, ${DB.tests.size} tests. Verify final price at booking.`;
-  picked = picked.map(t => DB.tests.get(t.id) || findByName(t.name)).filter(Boolean);
-  $('q').disabled = false; $('q').placeholder = 'Search e.g. HbA1c, TSH, Vitamin D, lipid…';
-  render();
-}
-
-function findByName(n){ for(const t of DB.tests.values()) if(norm(t.name) === norm(n)) return t; return null; }
-
-function mkTest(t){
-  return { id:t.id, name:String(t.testName||'').trim(), alias:(t.testAlias||[]).filter(Boolean), price:t.consumerPrice, mrp:t.strikeOffPrice,
-    params:(t.parameters||[]).map(p => String(p.name).trim()).filter(Boolean), fasting:!!t.isFastingRequired, gender:t.genderDescription||'both',
-    sample:t.collectableSample||[], tat:t.labTatString||'', frequency:t.frequency||0, standalone:false };
-}
-function keys(t){ t.key = norm(t.name); t.akeys = t.alias.map(norm); t.pkeys = t.params.map(norm); return t; }
-
-function build(raw){
-  const tests = new Map();
-  for(const t of raw.tests||[]){ const x = keys(mkTest(t)); x.standalone = true; tests.set(x.id, x); }
-  const pkgs = (raw.packages||[]).map(p => {
-    const pt = (p.testsMetadata||[]).map(x => keys(mkTest(x)));
-    for(const x of pt) if(!tests.has(x.id)) tests.set(x.id, x);
-    const params = (p.parameters||[]).map(q => String(q.name).trim());
-    return { id:p.id, name:String(p.packageName||'').trim(), price:p.consumerPrice, mrp:p.totalTestsPrice, tests:pt,
-      ids:new Set(pt.map(x => x.id)), params, pset:new Set(params.map(norm)), nParams:p.numberOfParameters||params.length,
-      fasting:!!p.isFastingRequired, gender:p.genderDescription||'both', sample:p.collectableSample||[], tat:p.labTatString||'',
-      systems:(p.bodySystems||[]).map(b => b.bodySystemName).filter(Boolean), alias:p.packageAlias||[] };
+function build(raw, src) {
+  const tests = new Map(), lg = raw.logisticTat ?? 3;
+  const tatOf = x => ({ h: x.labTat != null ? x.labTat + lg : null, s: x.labTatString || '' });
+  const addTest = t => {
+    const id = t.orangeTestId ?? t.id;
+    if (id == null || tests.has(id)) return;
+    const params = [...new Set(paramsOf(t).map(s => s.trim()))];
+    tests.set(id, { id, name: (t.testName || '').trim(), alias: t.testAlias || [], params,
+      pn: new Set(params.map(norm)), price: t.consumerPrice, strike: t.strikeOffPrice,
+      fasting: !!t.isFastingRequired, tat: tatOf(t), sample: t.collectableSample || [], nParams: params.length });
+  };
+  (raw.tests || []).forEach(addTest);
+  const packages = (raw.packages || []).map(p => {
+    (p.testsMetadata || []).forEach(addTest);
+    const tl = (p.testsMetadata || []).map(t => tests.get(t.orangeTestId ?? t.id)).filter(Boolean);
+    const all = new Set();
+    (p.parameters || []).forEach(x => all.add(norm(x.name)));
+    tl.forEach(t => { t.pn.forEach(n => all.add(n)); all.add(norm(t.name)); });
+    return { id: p.id, name: (p.packageName || '').trim(), price: p.consumerPrice, mrp: p.totalTestsPrice,
+      gender: p.genderDescription || 'both', fasting: !!p.isFastingRequired, tat: tatOf(p),
+      nParams: p.numberOfParameters || all.size, tests: tl, ids: new Set(tl.map(t => t.id)), all };
   });
-  return { tests, pkgs };
+  return { tests, packages, src, at: raw.fetchedAt };
 }
 
-function search(q){
-  const n = norm(q); if(!n) return [];
-  const words = n.split(' ');
+async function load(city) {
+  $('status').textContent = 'Loading catalogue…';
+  let raw, src = 'live';
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(API(city), { signal: ctl.signal }); clearTimeout(tm);
+    if (!r.ok) throw 0; raw = await r.json();
+    if (!raw.packages?.length) throw 0;
+  } catch {
+    src = 'snapshot';
+    try { raw = await (await fetch(`data/${city}.json`)).json(); }
+    catch { $('status').textContent = 'Could not load data for this city. Check your connection and reload.'; return; }
+  }
+  DB = build(raw, src);
+  picked = picked.filter(id => DB.tests.has(id));
+  const when = src === 'live' ? 'Live prices' : `Snapshot from ${new Date(DB.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} (live API not reachable from this page)`;
+  $('status').textContent = `${when} · ${DB.packages.length} packages · ${DB.tests.size} tests`;
+  renderQuick(); render(); lookup();
+}
+
+function search(q, demote = true) {
+  const n = norm(q); if (n.length < 2) return [];
   const out = [];
-  for(const t of DB.tests.values()){
-    let s = 0, hint = '';
-    if(t.key === n) s = 120; else if(t.key.startsWith(n)) s = 100; else if(words.every(w => t.key.includes(w))) s = 80;
-    if(s < 90){ const a = t.alias.find((x,i) => t.akeys[i] === n || t.akeys[i].startsWith(n)) || t.alias.find((x,i) => words.every(w => t.akeys[i].includes(w)));
-      if(a){ const sc = norm(a) === n ? 95 : 70; if(sc > s){ s = sc; hint = 'Also called ' + a; } } }
-    if(s < 60){ const p = t.params.find((x,i) => t.pkeys[i] === n || t.pkeys[i].startsWith(n)) || t.params.find((x,i) => words.every(w => t.pkeys[i].includes(w)));
-      if(p){ s = 50 - Math.min(t.params.length, 40) / 2; hint = 'Includes parameter: ' + p; } }
-    if(s){ if(t.standalone) s += 5; s += Math.min(5, (t.frequency||0) / 200); out.push({t, s, hint}); }
+  for (const t of DB.tests.values()) {
+    const nm = norm(t.name); let s = 0, why = '';
+    if (nm.startsWith(n)) s = 100; else if (nm.includes(n)) s = 80;
+    else { const a = t.alias.find(a => norm(a).includes(n)); if (a) { s = 60; why = 'Also called ' + a; }
+      else { const p = t.params.find(p => norm(p).includes(n)); if (p) { s = 40; why = 'Has parameter ' + p; } } }
+    if (s) { if (demote && picked.includes(t.id)) s -= 200; out.push({ t, s: s - nm.length / 100, why }); }
   }
-  return out.sort((a,b) => b.s - a.s || (a.t.price||1e9) - (b.t.price||1e9)).slice(0, 14);
+  return out.sort((a, b) => b.s - a.s).slice(0, 14);
 }
 
-function coverage(p, t){
-  if(p.ids.has(t.id)) return { full:true, how:'direct' };
-  if(!t.params.length) return { full:false, k:0, n:0 };
-  const k = t.pkeys.filter(x => p.pset.has(x)).length;
-  return k === t.params.length ? { full:true, how:'params' } : { full:false, k, n:t.params.length };
+function showSugg() {
+  const q = $('q').value; opts = search(q); cursor = -1;
+  const box = $('sugg');
+  if (!q.trim() || !DB) { box.classList.remove('open'); $('q').setAttribute('aria-expanded', 'false'); return; }
+  box.innerHTML = opts.length ? opts.map((o, i) => `<div class="opt" role="option" id="o${i}" data-i="${i}" aria-selected="false">
+      <span><b>${esc(o.t.name)}</b><small>${o.t.nParams} parameter${o.t.nParams == 1 ? '' : 's'}${tatText(o.t.tat) ? ' · TAT ' + esc(tatText(o.t.tat)) : ''}${o.why ? ' · ' + esc(o.why) : ''}${picked.includes(o.t.id) ? ' · already added' : ''}</small></span>
+      <span class="pr">${inr(o.t.price)}</span></div>`).join('')
+    : `<div class="opt"><span class="no">No test matches “${esc(q)}”</span></div>`;
+  box.classList.add('open'); $('q').setAttribute('aria-expanded', 'true');
 }
 
-function analyse(){
-  const indiv = picked.reduce((s,t) => s + (t.price||0), 0);
-  const rows = [];
-  for(const p of DB.pkgs){
-    if(opts.gender !== 'all' && p.gender !== 'both' && p.gender !== opts.gender) continue;
-    const cov = picked.map(t => ({ t, c:coverage(p, t) }));
-    const full = cov.filter(x => x.c.full).length;
-    const partial = cov.some(x => !x.c.full && x.c.k > 0);
-    if(!full && !(opts.partial && partial)) continue;
-    const addOn = cov.filter(x => !x.c.full).reduce((s,x) => s + (x.t.price||0), 0);
-    const plan = (p.price||0) + addOn;
-    const hitParams = new Set(); cov.forEach(x => x.t.pkeys.forEach(k => p.pset.has(k) && hitParams.add(k)));
-    rows.push({ p, cov, full, plan, addOn, extra:Math.max(0, p.nParams - hitParams.size), hitParams });
+function pick(id) {
+  if (!picked.includes(id)) picked.push(id);
+  store.set('picked', picked); $('q').value = ''; $('sugg').classList.remove('open'); render();
+}
+
+function coverage(p, t) {
+  if (p.ids.has(t.id)) return { full: true, via: t.name };
+  const hit = t.params.filter(x => p.all.has(norm(x)));
+  if (hit.length === t.params.length && hit.length) {
+    const via = p.tests.find(pt => t.params.every(x => pt.pn.has(norm(x))));
+    return { full: true, via: via ? via.name : 'parameters spread across the package' };
   }
-  const sorters = {
-    plan:(a,b) => b.full - a.full || a.plan - b.plan || b.p.nParams - a.p.nParams,
-    price:(a,b) => b.full - a.full || a.p.price - b.p.price,
-    params:(a,b) => b.full - a.full || b.p.nParams - a.p.nParams,
-    value:(a,b) => b.full - a.full || a.p.price / a.p.nParams - b.p.price / b.p.nParams };
-  rows.sort(sorters[opts.sort]);
-  const allCov = rows.filter(r => r.full === picked.length).sort((a,b) => a.p.price - b.p.price);
-  const cheapestPlan = rows.slice().sort((a,b) => a.plan - b.plan)[0];
-  return { indiv, rows, allCov, cheapestPlan };
+  return { full: false, hit: hit.length, of: t.params.length };
 }
 
-function renderBasket(){
-  $('basket').innerHTML = picked.length ? picked.map((t,i) => `<span class="chip" style="--c:${CHIPC[i % CHIPC.length]}">${esc(t.name)} <span class="price">${rs(t.price)}</span><button aria-label="Remove ${esc(t.name)}" data-rm="${i}">×</button></span>`).join('') + `<button class="link" data-clear>Clear all</button>` : '';
+function evaluate() {
+  const sel = picked.map(id => DB.tests.get(id)).filter(Boolean);
+  const indiv = sel.reduce((s, t) => s + (t.price || 0), 0);
+  const g = $('gender').value;
+  const rows = DB.packages.filter(p => !g || p.gender === 'both' || p.gender === g).map(p => {
+    const cov = sel.map(t => ({ t, ...coverage(p, t) }));
+    const full = cov.filter(c => c.full).length, part = cov.filter(c => !c.full && c.hit).length;
+    const addons = cov.filter(c => !c.full).reduce((s, c) => s + (c.t.price || 0), 0);
+    return { p, cov, full, part, plan: p.price + addons, ptat: maxTat([p.tat, ...cov.filter(c => !c.full).map(c => c.t.tat)]) };
+  });
+  return { sel, indiv, rows };
 }
 
-function render(){
-  renderBasket();
-  if(!picked.length){
-    $('out').innerHTML = `<div class="empty"><b>Start with a test the customer asked for</b><br>Type in the search bar above, or tap one of the popular tests.
-      <div class="how"><div style="--c:#F7941D"><b>1. Search</b>By test name, short name like TSH, or any parameter.</div>
-      <div style="--c:#7B61FF"><b>2. Add more tests</b>Build the full list the customer needs.</div>
-      <div style="--c:#17A578"><b>3. Pick the best value</b>Packages are ranked by what the customer pays in total.</div></div></div>`;
+const tatRow = (x, multi) => tatText(x) ? `<div class="tatrow">${CLOCK}<span>TAT <b>${esc(tatText(x))}</b>${multi ? '<br><small class="no">longest report in this plan</small>' : ''}</span></div>` : '';
+function renderBest(sel, indiv, rows) {
+  const b = $('best');
+  if (!sel.length) { b.innerHTML = `<p class="lbl">Best plan</p><p class="what">Add a test to start</p><p class="sub">You'll see every package that contains it, plus the cheapest way to cover all the tests you add.</p>`; return; }
+  const cand = rows.filter(r => r.full > 0).sort((a, b) => a.plan - b.plan || b.p.nParams - a.p.nParams)[0];
+  if (!cand || cand.plan >= indiv) {
+    b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(indiv)}</p>
+      <p class="what">Book the test${sel.length > 1 ? 's' : ''} individually</p>
+      ${tatRow(maxTat(sel.map(t => t.tat)), sel.length > 1)}
+      <p class="sub">${cand ? `Cheapest package route costs ${inr(cand.plan)} (${esc(cand.p.name)}), but it gives ${cand.p.nParams} parameters vs ${sel.reduce((s, t) => s + t.nParams, 0)}.` : 'No package contains these tests.'}</p>`;
     return;
   }
-  const { indiv, rows, allCov, cheapestPlan } = analyse();
-  const best = cheapestPlan && cheapestPlan.plan < indiv ? cheapestPlan : null;
-  const plan = `<div class="plan">
-    <div class="stat s1"><span>Buy ${picked.length > 1 ? 'these ' + picked.length + ' tests' : 'this test'} individually</span><b>${rs(indiv)}</b><span>${picked.reduce((s,t) => s + t.params.length, 0)} parameters</span></div>
-    <div class="stat s2"><span>Cheapest way to get ${picked.length > 1 ? 'all of them' : 'it'}</span><b>${best ? rs(best.plan) : rs(indiv)}</b><span>${best ? esc(best.p.name) + (best.addOn ? ' + ' + rs(best.addOn) + ' add-on tests' : '') : 'Buying individually is cheapest'}</span></div>
-    <div class="stat s3"><span>Packages covering ${picked.length > 1 ? 'all selected' : 'it'}</span><b>${allCov.length}</b><span>${allCov.length ? 'From ' + rs(allCov[0].p.price) : 'Try partial matches below'}</span></div>
-  </div>`;
-  const bar = `<div class="bar"><h2>${rows.length} package${rows.length === 1 ? '' : 's'} found</h2><div class="ctl">
-    <select id="sort" aria-label="Sort by">
-      <option value="plan">Sort: lowest total cost</option><option value="price">Sort: lowest package price</option>
-      <option value="params">Sort: most parameters</option><option value="value">Sort: lowest ₹ per parameter</option></select>
-    <select id="gender" aria-label="Gender"><option value="all">All genders</option><option value="male">Male</option><option value="female">Female</option></select>
-    <label><input type="checkbox" id="partial"> Show partial matches</label></div></div>`;
-  const cards = rows.length ? rows.map((r,i) => card(r, indiv, i === 0 && opts.sort === 'plan')).join('') :
-    `<div class="empty">No package includes ${picked.length > 1 ? 'all of these tests' : 'this test'}${opts.partial ? '' : '. Tick “Show partial matches” to see near fits'}.</div>`;
-  $('out').innerHTML = plan + bar + cards;
-  $('sort').value = opts.sort; $('gender').value = opts.gender; $('partial').checked = opts.partial;
+  const add = cand.cov.filter(c => !c.full);
+  b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(cand.plan)}</p>
+    <p class="what">${esc(cand.p.name)}${add.length ? ' + ' + add.length + ' add-on test' + (add.length > 1 ? 's' : '') : ''}</p>
+    ${tatRow(cand.ptat, add.length > 0)}
+    <p><span class="save">Saves ${inr(indiv - cand.plan)}</span> vs ${inr(indiv)} booked individually, and gives ${cand.p.nParams} parameters.</p>
+    ${add.length ? `<ul>${add.map(c => `<li>Add ${esc(c.t.name)} — ${inr(c.t.price)}</li>`).join('')}</ul>` : ''}`;
 }
 
-function card(r, indiv, top){
-  const p = r.p, diff = indiv - r.plan, f = fam(p.name);
-  const pickedIds = new Set(picked.map(t => t.id));
-  const covHtml = r.cov.map(({t,c}) => c.full ? `<span class="cv y">✓ ${esc(t.name)}${c.how === 'params' ? ' (via parameters)' : ''}</span>`
-    : c.k ? `<span class="cv p">◐ ${esc(t.name)} ${c.k}/${c.n} params</span>` : `<span class="cv n">${esc(t.name)}</span>`).join('');
-  const tags = [p.gender !== 'both' ? (p.gender === 'male' ? 'Male only' : 'Female only') : '', p.fasting ? 'Fasting required' : 'No fasting',
-    p.tat ? 'Report in ' + p.tat : '', p.sample.length ? p.sample.join(' + ') + ' sample' : '', p.tests.length + ' tests', p.nParams + ' parameters'].filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('');
-  const sysOf = {}; p.systems.forEach(s => sysOf[s] = sysColor(s));
-  const testsHtml = p.tests.map((t,j) => {
-    const hit = pickedIds.has(t.id) || t.pkeys.some(k => r.hitParams.has(k));
-    return `<div class="tb ${hit ? 'hit' : ''}" style="--sc:${SYS[j % SYS.length]}"><h4><span>${esc(t.name)}</span><span>${t.params.length}</span></h4><ul>${t.params.map((x,i) => `<li class="${r.hitParams.has(t.pkeys[i]) ? 'hit' : ''}">${esc(x)}</li>`).join('')}</ul></div>`;
+function card(r, sel, top) {
+  const { p } = r;
+  const selNorm = new Set(sel.flatMap(t => [...t.pn]));
+  const covHtml = sel.length ? `<div class="cov">${r.cov.map(c => `<div><span>${esc(c.t.name)}</span>${
+      c.full ? `<span class="ok">✓ Included</span>` : c.hit ? `<span class="part">◐ ${c.hit}/${c.of} parameters · add ${inr(c.t.price)}${tatText(c.t.tat) ? ' · TAT ' + esc(tatText(c.t.tat)) : ''}</span>` : `<span class="no">✗ Not included · add ${inr(c.t.price)}${tatText(c.t.tat) ? ' · TAT ' + esc(tatText(c.t.tat)) : ''}</span>`}</div>`).join('')}</div>
+    <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.cov.some(c => !c.full) && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}</p>` : '';
+  const testsHtml = p.tests.map(t => {
+    const hit = sel.some(s => s.id === t.id) || t.params.some(x => selNorm.has(norm(x)));
+    return `<div class="t${hit ? ' hit' : ''}"><b>${esc(t.name)}</b> <span class="tag">${t.params.length} param${t.params.length == 1 ? '' : 's'}</span> ${tatTag(t.tat)}
+      <div class="ps">${t.params.map(x => selNorm.has(norm(x)) ? `<mark>${esc(x)}</mark>` : esc(x)).join(' · ')}</div></div>`;
   }).join('');
-  const verdict = diff > 0 ? `<span class="pill save">Saves ${rs(diff)} vs individual</span>` : diff < 0 ? `<span class="pill more">${rs(-diff)} more · +${r.extra} extra parameters</span>` : `<span class="pill more">Same price · +${r.extra} parameters</span>`;
-  const pct = picked.length ? Math.round(100 * r.full / picked.length) : 0;
-  return `<article class="card ${top ? 'top' : ''}" style="--c:${f.c};--cd:color-mix(in srgb,${f.c} 80%,#000);--tint:color-mix(in srgb,${f.c} 11%,var(--card))">
-    <div class="ch"><div class="who"><span class="badge">${ICON}</span><div><div class="fam">${esc(f.l)}${top ? '<span class="rank">Best total cost</span>' : ''}</div><div class="pn">${esc(p.name)}</div></div></div>
-      <div class="pr"><b>${rs(p.price)}</b>${p.mrp > p.price ? `<s>${rs(p.mrp)}</s>` : ''}<br>${verdict}
-        ${r.addOn ? `<div class="add">+ ${rs(r.addOn)} for missing tests = <b style="font-size:15px;color:inherit">${rs(r.plan)}</b> total</div>` : ''}</div></div>
-    <div class="cb"><div class="tags">${tags}</div>
-    <div class="cov">${covHtml}</div>
-    <div class="meter" title="Covers ${r.full} of ${picked.length} selected tests"><i style="width:${pct}%"></i></div>
-    <details><summary>View all ${p.tests.length} tests and ${p.nParams} parameters</summary>
-      ${p.systems.length ? `<div class="sys">${p.systems.map(s => `<span style="--sc:${sysOf[s]}">${esc(s)}</span>`).join('')}</div>` : ''}
-      <div class="tests">${testsHtml}</div></details></div>
+  return `<article class="card${top ? ' top' : ''}">
+    <div class="row"><div><h3>${esc(p.name)}</h3>
+      <div class="tags">${top ? '<span class="tag g">Cheapest package</span>' : ''}${tatTag(p.tat)}<span class="tag tg">${p.tests.length} tests</span><span class="tag to">${p.nParams} parameters</span>
+      <span class="tag">${inr(Math.round(p.price / Math.max(p.nParams, 1)))} per parameter</span>
+      ${p.fasting ? '<span class="tag">Fasting needed</span>' : '<span class="tag">No fasting</span>'}
+      ${/child|kid/i.test(p.name) ? '<span class="tag">For kids</span>' : ''}
+      ${/antenatal|pregnan/i.test(p.name) ? '<span class="tag">Pregnancy</span>' : ''}
+      ${p.gender !== 'both' ? `<span class="tag">${esc(p.gender[0].toUpperCase() + p.gender.slice(1))} only</span>` : ''}
+</div></div>
+      <div class="price"><b>${inr(p.price)}</b>${p.mrp > p.price ? `<s>${inr(p.mrp)}</s>` : ''}</div></div>
+    ${covHtml}
+    <details><summary>See all ${p.tests.length} tests and ${p.nParams} parameters</summary><div class="tests">${testsHtml}</div></details>
   </article>`;
 }
 
-function showSugg(){
-  const res = search($('q').value); sel = -1;
-  const box = $('sugg');
-  if(!res.length){ box.style.display = $('q').value.trim() ? 'block' : 'none'; box.innerHTML = '<div style="padding:14px 16px;color:var(--mute)">No matching test</div>'; return; }
-  box._res = res;
-  box.innerHTML = res.map((r,i) => `<button role="option" data-i="${i}"><span><span class="nm">${esc(r.t.name)}</span><br><span class="hint">${esc(r.hint || r.t.params.length + ' parameter' + (r.t.params.length === 1 ? '' : 's'))}${r.t.standalone ? '' : ' · only in packages'}</span></span><span class="price">${r.t.standalone ? rs(r.t.price) : ''}</span></button>`).join('');
-  box.style.display = 'block';
+function render() {
+  if (!DB) return;
+  const { sel, indiv, rows } = evaluate();
+  $('chips').innerHTML = sel.map(t => `<span class="chip">${esc(t.name)} · ${inr(t.price)}<button data-rm="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join('');
+  $('quickWrap').style.display = sel.length ? 'none' : '';
+  renderBest(sel, indiv, rows);
+  const showPart = $('partial').checked;
+  let list = sel.length ? rows.filter(r => r.full > 0 || (showPart && r.part > 0)) : rows;
+  const s = $('sort').value;
+  const by = { plan: (a, b) => (b.full - a.full) || a.plan - b.plan, price: (a, b) => a.p.price - b.p.price,
+    params: (a, b) => b.p.nParams - a.p.nParams, tat: (a, b) => (a.ptat?.h ?? 1e9) - (b.ptat?.h ?? 1e9) || a.plan - b.plan, perParam: (a, b) => a.p.price / a.p.nParams - b.p.price / b.p.nParams };
+  list.sort(by[s]);
+  const bestId = sel.length ? rows.filter(r => r.full === sel.length).sort((a, b) => a.p.price - b.p.price)[0]?.p.id : null;
+  $('listTitle').textContent = sel.length ? `${list.length} package${list.length == 1 ? '' : 's'} with your test${sel.length > 1 ? 's' : ''}` : `All ${list.length} packages`;
+  $('list').innerHTML = list.length ? list.map(r => card(r, sel, r.p.id === bestId)).join('')
+    : `<div class="empty">No package includes ${sel.length > 1 ? 'these tests' : 'this test'}${showPart ? '' : ' in full. Tick “Show partial matches” to see packages with some of its parameters'}.</div>`;
 }
-function add(t){ if(!picked.some(x => x.id === t.id)) picked.push(t); $('q').value = ''; $('sugg').style.display = 'none'; render(); $('q').focus(); }
+
+let tsel = null, thits = [];
+function lookup() {
+  if (!DB) return;
+  const q = $('tq').value.trim(), n = norm(q);
+  $('tquickWrap').style.display = q ? 'none' : '';
+  thits = n.length < 2 ? [] : search(q, false).slice(0, 12).map(h => h.t);
+  if (!thits.some(t => t.id === tsel)) tsel = thits[0]?.id ?? null;
+  $('tcount').textContent = n.length < 2 ? (q ? 'Type at least 2 letters.' : '') : thits.length ? `${thits.length} matching test${thits.length == 1 ? '' : 's'}` : `No test matches “${q}”.`;
+  $('tres').innerHTML = thits.map(t => `<button class="hit" role="option" data-tsel="${t.id}" aria-selected="${t.id === tsel}">
+    <span><b>${esc(t.name)}</b><small>${t.params.length} parameter${t.params.length == 1 ? '' : 's'}${tatText(t.tat) ? ' · TAT ' + esc(tatText(t.tat)) : ''}${t.alias.length ? ' · ' + esc(t.alias.slice(0, 2).join(', ')) : ''}</small></span>
+    <span class="pr">${inr(t.price)}</span></button>`).join('');
+  detail(n);
+}
+function detail(n) {
+  const t = DB.tests.get(tsel), d = $('tdetail');
+  if (!t) { d.innerHTML = `<p class="lbl">Test details</p><p class="what">Search a test to see its parameters</p><p class="sub">Try a short name like TFT, CBC or LFT, or a parameter like Ferritin.</p>`; return; }
+  const inPk = DB.packages.filter(p => coverage(p, t).full).length;
+  const hl = x => n && norm(x).includes(n) ? `<mark>${esc(x)}</mark>` : esc(x);
+  d.innerHTML = `<p class="lbl">${t.params.length} parameter${t.params.length == 1 ? '' : 's'}</p>
+    <p class="what" style="font-size:22px;margin:4px 0 0">${esc(t.name)}</p>
+    <p class="big">${inr(t.price)}${t.strike > t.price ? `<s>${inr(t.strike)}</s>` : ''}</p>
+    <div class="tags">${t.fasting ? '<span class="tag">Fasting needed</span>' : '<span class="tag">No fasting</span>'}
+      ${t.sample.length ? `<span class="tag">Sample: ${esc(t.sample.join(', '))}</span>` : ''}
+</div>
+    ${tatRow(t.tat)}
+    <ol class="plist">${t.params.map((x, i) => `<li><span>${i + 1}.</span>${hl(x)}</li>`).join('')}</ol>
+    ${t.alias.length ? `<p class="aka">Also known as: ${t.alias.slice(0, 8).map(esc).join(' · ')}</p>` : ''}
+    ${inPk ? `<button class="go" data-find="${t.id}">See ${inPk} package${inPk == 1 ? '' : 's'} with this test</button>` : '<p class="count">Not in any package — book it on its own.</p>'}`;
+}
+
+function tab(name) {
+  const t = name === 'tests' ? 'tests' : 'packages';
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $('testView').hidden = t !== 'tests'; $('optTool').hidden = $('optList').hidden = t === 'tests';
+  if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+}
+
+function renderQuick() {
+  const found = QUICK.map(q => search(q)[0]?.t).filter(Boolean);
+  $('quick').innerHTML = [...new Map(found.map(t => [t.id, t])).values()].map(t => `<button data-add="${t.id}">${esc(t.name)}</button>`).join('');
+  $('tquick').innerHTML = ['TFT', 'CBC', 'LFT', 'KFT', 'Lipid', 'HbA1c', 'Vitamin D', 'Iron'].map(q => `<button data-look="${esc(q)}">${esc(q)}</button>`).join('');
+}
 
 $('q').addEventListener('input', showSugg);
-$('q').addEventListener('focus', () => $('q').value && showSugg());
+$('q').addEventListener('focus', showSugg);
 $('q').addEventListener('keydown', e => {
-  const b = [...$('sugg').querySelectorAll('button')];
-  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(!b.length) return; sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b.forEach((x,i) => x.classList.toggle('on', i === sel)); b[sel].scrollIntoView({block:'nearest'}); }
-  else if(e.key === 'Enter'){ const r = $('sugg')._res; if(r && r.length && $('sugg').style.display === 'block') add(r[Math.max(sel,0)].t); }
-  else if(e.key === 'Escape') $('sugg').style.display = 'none';
+  const n = opts.length; if (!n) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); cursor = (cursor + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+    document.querySelectorAll('#sugg .opt').forEach((el, i) => el.setAttribute('aria-selected', i === cursor));
+    $('o' + cursor)?.scrollIntoView({ block: 'nearest' }); $('q').setAttribute('aria-activedescendant', 'o' + cursor);
+  } else if (e.key === 'Enter') { e.preventDefault(); pick(opts[Math.max(cursor, 0)].t.id); }
+  else if (e.key === 'Escape') $('sugg').classList.remove('open');
 });
-$('sugg').addEventListener('mousedown', e => { const b = e.target.closest('button[data-i]'); if(b){ e.preventDefault(); add($('sugg')._res[+b.dataset.i].t); } });
+$('sugg').addEventListener('mousedown', e => { const o = e.target.closest('[data-i]'); if (o) { e.preventDefault(); pick(opts[+o.dataset.i].t.id); } });
 document.addEventListener('click', e => {
-  if(!e.target.closest('.searchwrap')) $('sugg').style.display = 'none';
-  const rm = e.target.closest('[data-rm]'); if(rm){ picked.splice(+rm.dataset.rm, 1); render(); }
-  if(e.target.closest('[data-clear]')){ picked = []; render(); }
-  const pop = e.target.closest('[data-pop]'); if(pop){ const r = search(pop.dataset.pop); if(r.length) add(r[0].t); }
+  if (!e.target.closest('.searchbox')) $('sugg').classList.remove('open');
+  const rm = e.target.closest('[data-rm]'); if (rm) { picked = picked.filter(id => String(id) !== rm.dataset.rm); store.set('picked', picked); render(); }
+  const tb = e.target.closest('[data-tab]'); if (tb) tab(tb.dataset.tab);
+  const ts = e.target.closest('[data-tsel]'); if (ts) { tsel = [...DB.tests.keys()].find(k => String(k) === ts.dataset.tsel); lookup(); }
+  const lk = e.target.closest('[data-look]'); if (lk) { $('tq').value = lk.dataset.look; lookup(); }
+  const fd = e.target.closest('[data-find]'); if (fd) { const id = [...DB.tests.keys()].find(k => String(k) === fd.dataset.find); if (id != null) { picked = [id]; store.set('picked', picked); render(); tab('packages'); scrollTo(0, 0); } }
+  const ad = e.target.closest('[data-add]'); if (ad) { const t = [...DB.tests.values()].find(t => String(t.id) === ad.dataset.add); if (t) pick(t.id); }
 });
-document.addEventListener('change', e => {
-  if(e.target.id === 'sort'){ opts.sort = e.target.value; render(); }
-  if(e.target.id === 'gender'){ opts.gender = e.target.value; render(); }
-  if(e.target.id === 'partial'){ opts.partial = e.target.checked; render(); }
-  if(e.target.id === 'city'){ store.set('po-city', e.target.value); load(e.target.value); }
-});
-$('pop').innerHTML = POPULAR.map(p => `<button data-pop="${esc(p)}">${esc(p)}</button>`).join('');
-const c0 = store.get('po-city'); if(c0) $('city').value = c0;
+let lt; $('tq').addEventListener('input', () => { clearTimeout(lt); lt = setTimeout(lookup, 120); });
+window.addEventListener('hashchange', () => tab(location.hash.slice(1)));
+tab(location.hash.slice(1) || 'packages');
+['sort', 'gender', 'partial'].forEach(id => $(id).addEventListener('change', render));
+$('city').value = store.get('city', 'del');
+$('city').addEventListener('change', () => { store.set('city', $('city').value); load($('city').value); });
 load($('city').value);
 }
 </script>

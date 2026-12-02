@@ -1,41 +1,36 @@
 # Package Optimizer
 
-Search any Orange Health test, alias or parameter and see every package that includes it, with the full test and parameter list. Add several tests and it ranks packages by what the customer actually pays.
+Two tabs:
 
-## What it does
+- **Test lookup** — type any test, short name or parameter (TFT, CBC, Ferritin) and see each matching test with all its parameters, price, TAT, fasting and sample type.
+- **Package finder** — search a test to see every Orange Health package that includes it, with all its parameters. Add more tests and it finds the cheapest way to cover them: one package plus add-on tests, or booking the tests on their own.
 
-- **Search** by test name (`Lipid Profile`), alias (`HbA1c`, `TSH`) or parameter (`Ferritin`).
-- **Basket**: add one or more tests. Shows the individual price total.
-- **Package match**: a package covers a test if it contains that test, or if it contains all of that test's parameters through another test.
-- **Total cost** = package price + individual price of any selected tests the package misses. Default sort is lowest total cost, so a cheaper package plus one add-on test can beat a bigger package.
-- **Parameters**: expand any package to see every included test and parameter. Matched ones are highlighted.
-- Filters for city, gender, sort order (total cost, package price, most parameters, ₹ per parameter) and partial matches.
+## How it works
 
-## Data
+- Data comes live from the Cerebro search API (`/api/v3/search/aggregated`), which returns the full package and test catalogue for a city.
+- If the API can't be reached, the page falls back to the snapshot in `data/<city>.json`.
+- A package "includes" a test when the test is in the package, or when every parameter of that test is somewhere in the package. Some but not all parameters counts as a partial match.
+- Best plan = the lowest of (package price + price of tests it doesn't fully cover) across all packages, compared with booking the tests on their own.
 
-Prices come live from the Orange Health catalog API:
+TAT = lab TAT + logistics TAT (both from the API), shown in hours up to 48 and in days after that. With live data, longer TATs also show the expected report day. In a plan with add-on tests, TAT is the longest one in the plan.
 
-```
-https://cerebro.orangehealth.in/api/v3/search/aggregated?query=&city_code=<city>&limit=1000
-```
-
-Cities: `blr`, `del`, `hyd`, `mum`, `pnq`, `chn`.
-
-If the live call fails, the app falls back to the snapshot in `data/`. The GitHub Action refreshes that snapshot every day.
+Cities: Delhi NCR (`del`), Bangalore (`blr`), Hyderabad (`hyd`), Mumbai (`mum`), Pune (`pnq`), Chennai (`chn`).
 
 ## Run locally
 
-```
-python -m http.server 8000
+```bash
+python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Refresh the snapshot by hand: `python scripts/fetch_data.py`
-
 ## Deploy
 
-1. Push to `main`.
-2. In the repo, go to **Settings → Pages → Build and deployment → Source** and pick **GitHub Actions**.
-3. The workflow deploys to `https://<your-username>.github.io/package-optimizer/`.
+`.github/workflows/deploy.yml` deploys to GitHub Pages on every push to `main` (Settings → Pages → Source: GitHub Actions). It also runs daily at 05:47 IST to refresh the snapshot in `data/`.
 
-No build step, no dependencies. One `index.html`, plain JavaScript.
+Live site: https://mdanielroy-wq.github.io/package-optimizer/
+
+## Refresh the snapshot
+
+```bash
+python3 scripts/fetch_data.py
+```
