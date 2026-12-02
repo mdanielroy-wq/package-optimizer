@@ -1,9 +1,10 @@
 # Package Optimizer
 
-Three tabs:
+Four tabs:
 
 - **Test lookup** — type any test, short name or parameter (TFT, CBC, Ferritin) and see each matching test with all its parameters, price, TAT, fasting and sample type.
 - **Browse packages** — search or pick a group (Men, Women, Full body, Senior citizen, Kids, Diabetes, Allergy…) to see only those packages, then check tests against them in Package finder.
+- **Compare packages** — pick 2 or 3 packages (search, or "+ Compare" on any card) to see price, MRP, savings, TAT, tests, parameters and price per parameter side by side, plus which parameters each package has that the others don't.
 - **Package finder** — search a test to see every Orange Health package that includes it, with all its parameters. Add more tests and it finds the cheapest way to cover them: one package plus add-on tests, or booking the tests on their own.
 
 ## How it works
