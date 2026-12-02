@@ -95,6 +95,16 @@ mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;bo
 .grp{padding:8px 14px 4px;font-size:12px;font-weight:700;color:var(--mute);background:var(--panel);text-transform:none}
 .pkgopt b{color:var(--gdeep)}
 .chip.pchip{background:#17A578;border-color:#17A578;color:#fff}.chip.pchip button{color:#fff}
+.groups{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
+.groups button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.groups button span{color:var(--mute);font-weight:500}
+.groups button:hover{border-color:#F7941D}
+.groups button[aria-pressed=true]{background:#17A578;border-color:#17A578;color:#fff}
+.groups button[aria-pressed=true] span{color:#e5f7f1}
+.go.small{margin:0;min-height:44px}
+.cardact{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.cardact .go{margin:0;min-height:40px;font-size:14px}
+.hintrow{padding:10px 14px;font-size:14px;cursor:pointer;color:var(--gdeep);font-weight:600;border-bottom:1px solid var(--line);background:var(--gr-soft)}
 .status{font-size:13px;color:var(--mute);margin-top:6px}
 footer{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;margin-top:18px;border-bottom:2px solid var(--line)}
@@ -150,7 +160,7 @@ footer{font-size:13px;color:var(--mute)}
 .card .price b{color:var(--gdeep)}
 .tag.tg{background:var(--gr-soft);color:var(--gdeep);font-weight:600}
 .tag.to{background:var(--or-soft);color:var(--ink);font-weight:600}
-@media(max-width:600px){.hero .tabs{gap:8px;flex-wrap:nowrap}.hero .tabs button{flex:1;justify-content:center;gap:6px;padding:0 10px 0 6px;font-size:14px;white-space:nowrap;min-height:48px}.hero .tabs button .omark{width:22px;height:22px}}
+@media(max-width:600px){.hero .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hero .tabs button{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;font-size:13px;line-height:1.2;text-align:center;border-radius:24px;min-height:68px}.hero .tabs button .omark{width:22px;height:22px}.groups{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1*max(5vw,16px));padding:2px max(5vw,16px) 6px;scrollbar-width:none}.groups::-webkit-scrollbar{display:none}.groups button{flex:none}}
 .tag.g{background:#17A578;color:#fff}
 .cov{background:var(--bg);border:1px dashed var(--line)}
 .hit{background:var(--card)}
@@ -183,9 +193,29 @@ select{background:var(--card)}
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-packages" data-tab="packages" aria-selected="true"><svg class="omark" viewBox="0 0 23.1 23.1" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11.54 23.067c6.37 0 11.53-5.17 11.53-11.54l-.01-.004a9 9 0 0 0-.02-.63 9.464 9.464 0 0 0-.06-.7l-.017-.124-.015-.125a5 5 0 0 0-.042-.304q-.016-.079-.028-.158a11.5 11.5 0 0 0-.581-2.09 11 11 0 0 0-.735-1.554l-.01-.02c-.28-.487-.592-.956-.935-1.394a11.735 11.735 0 0 0-1.134-1.253c-.018-.017-.032-.031-.053-.049a11 11 0 0 0-1.292-1.048q-.018-.014-.038-.026a12 12 0 0 0-.728-.47c-.21-.125-.427-.24-.648-.353l-.098-.049q-.352-.17-.71-.318-.063-.026-.126-.046a11 11 0 0 0-.665-.241q-.04-.01-.078-.024L15.023.54a9 9 0 0 0-.752-.21l-.083-.017-.082-.018a12 12 0 0 0-.717-.143l-.033-.007a9.672 9.672 0 0 0-.832-.098q-.094-.012-.19-.014A10.5 10.5 0 0 0 10.893.02a10.176 10.176 0 0 0-.7.06q-.11.01-.223.024L9.944.11a5 5 0 0 0-.462.07A11.3 11.3 0 0 0 5.838 1.49l-.017.01a12 12 0 0 0-1.432.963q-.645.511-1.218 1.106l-.049.05q-.552.591-1.025 1.252l-.027.039-.026.038a12 12 0 0 0-.469.728q-.187.321-.353.651l-.05.098c-.111.232-.22.473-.318.711L.831 7.2l-.022.063q-.132.327-.242.665-.01.04-.023.078l-.008.024q-.122.366-.21.749l-.018.082-.017.082Q.21 9.3.15 9.661l-.007.032q-.007.02-.007.045-.061.388-.091.787-.012.094-.014.19Q0 11.116 0 11.53c0 6.37 5.17 11.537 11.54 11.537m.32-17.979c-.18.007-.287.001-.287.001l-.001-.016q.052.002.103.006.068.006.138.007zm-.716 0a6.42 6.42 0 0 0-4.182 1.895l-.01.013-.01.012a8 8 0 0 0-.39.43l-.022.032-.023.031A6 6 0 0 0 6.148 8l-.026.045-.019.03c-.08.13-.158.253-.23.383q-.027.052-.051.106-.015.036-.032.069l-.048.094c-.05.095-.099.191-.138.291q-.029.066-.05.133l-.037.102-.053.14q-.042.104-.077.213-.026.086-.046.175l-.031.126-.023.083c-.02.076-.042.152-.057.232q-.031.156-.049.31l-.011.086-.007.039a1.4 1.4 0 0 0-.028.199 6 6 0 0 0-.031.658 6.435 6.435 0 0 0 7.084 6.402q.058-.007.114-.016a9.955 9.955 0 0 1 .185-.025c.112-.014.22-.027.328-.05q.112-.022.22-.053l.185-.046q.104-.023.2-.052c.109-.031.214-.073.319-.115q.046-.017.093-.033.084-.026.166-.062.106-.045.206-.096.067-.033.137-.065.105-.045.21-.101c.122-.063.241-.137.36-.21l.053-.031q.055-.029.105-.064a7 7 0 0 0 .455-.331l.031-.022a7 7 0 0 0 .378-.33l.008-.006c.022-.018.04-.035.062-.056q.194-.19.371-.389.012-.011.022-.024l.017-.018q.182-.216.35-.448l.009-.01.008-.011a6.402 6.402 0 0 0 1.176-3.448l.005-.087q.008-.093.006-.2l-.01-.007v-.08a8 8 0 0 0-.039-.648v-.024a6 6 0 0 0-.105-.637q-.005-.012-.007-.025a6 6 0 0 0-.158-.584q-.013-.032-.02-.063a5 5 0 0 0-.21-.545l-.035-.075a5 5 0 0 0-.312-.588 6 6 0 0 0-.193-.315 3 3 0 0 0-.12-.169l-.051-.069a5 5 0 0 0-.358-.442q-.03-.032-.059-.066l-.057-.063a1.836 1.836 0 0 0-.524-.503 6 6 0 0 0-.465-.361 8 8 0 0 0-.455-.29l-.021-.015-.021-.014a7 7 0 0 0-.515-.266q0-.002-.006-.003l-.008-.004a6.4 6.4 0 0 0-2.358-.572c.576-.02 1.89-.166 2.744-1.017 1.12-1.117 1.018-3.031 1.018-3.031s-1.91-.102-3.027 1.018c-1.06 1.056-1.03 2.826-1.023 3.015l-.075.001-.04.002q-.09 0-.176.005c.004-.096.044-1.453-.76-2.253-.833-.833-2.257-.756-2.257-.756s-.077 1.425.76 2.258c.676.677 1.743.753 2.12.758m0 0 .137-.007v.005s-.05.003-.137.002"/></svg>Package finder</button>
     <button role="tab" id="tab-tests" data-tab="tests" aria-selected="false"><svg class="omark" viewBox="0 0 23.1 23.1" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11.54 23.067c6.37 0 11.53-5.17 11.53-11.54l-.01-.004a9 9 0 0 0-.02-.63 9.464 9.464 0 0 0-.06-.7l-.017-.124-.015-.125a5 5 0 0 0-.042-.304q-.016-.079-.028-.158a11.5 11.5 0 0 0-.581-2.09 11 11 0 0 0-.735-1.554l-.01-.02c-.28-.487-.592-.956-.935-1.394a11.735 11.735 0 0 0-1.134-1.253c-.018-.017-.032-.031-.053-.049a11 11 0 0 0-1.292-1.048q-.018-.014-.038-.026a12 12 0 0 0-.728-.47c-.21-.125-.427-.24-.648-.353l-.098-.049q-.352-.17-.71-.318-.063-.026-.126-.046a11 11 0 0 0-.665-.241q-.04-.01-.078-.024L15.023.54a9 9 0 0 0-.752-.21l-.083-.017-.082-.018a12 12 0 0 0-.717-.143l-.033-.007a9.672 9.672 0 0 0-.832-.098q-.094-.012-.19-.014A10.5 10.5 0 0 0 10.893.02a10.176 10.176 0 0 0-.7.06q-.11.01-.223.024L9.944.11a5 5 0 0 0-.462.07A11.3 11.3 0 0 0 5.838 1.49l-.017.01a12 12 0 0 0-1.432.963q-.645.511-1.218 1.106l-.049.05q-.552.591-1.025 1.252l-.027.039-.026.038a12 12 0 0 0-.469.728q-.187.321-.353.651l-.05.098c-.111.232-.22.473-.318.711L.831 7.2l-.022.063q-.132.327-.242.665-.01.04-.023.078l-.008.024q-.122.366-.21.749l-.018.082-.017.082Q.21 9.3.15 9.661l-.007.032q-.007.02-.007.045-.061.388-.091.787-.012.094-.014.19Q0 11.116 0 11.53c0 6.37 5.17 11.537 11.54 11.537m.32-17.979c-.18.007-.287.001-.287.001l-.001-.016q.052.002.103.006.068.006.138.007zm-.716 0a6.42 6.42 0 0 0-4.182 1.895l-.01.013-.01.012a8 8 0 0 0-.39.43l-.022.032-.023.031A6 6 0 0 0 6.148 8l-.026.045-.019.03c-.08.13-.158.253-.23.383q-.027.052-.051.106-.015.036-.032.069l-.048.094c-.05.095-.099.191-.138.291q-.029.066-.05.133l-.037.102-.053.14q-.042.104-.077.213-.026.086-.046.175l-.031.126-.023.083c-.02.076-.042.152-.057.232q-.031.156-.049.31l-.011.086-.007.039a1.4 1.4 0 0 0-.028.199 6 6 0 0 0-.031.658 6.435 6.435 0 0 0 7.084 6.402q.058-.007.114-.016a9.955 9.955 0 0 1 .185-.025c.112-.014.22-.027.328-.05q.112-.022.22-.053l.185-.046q.104-.023.2-.052c.109-.031.214-.073.319-.115q.046-.017.093-.033.084-.026.166-.062.106-.045.206-.096.067-.033.137-.065.105-.045.21-.101c.122-.063.241-.137.36-.21l.053-.031q.055-.029.105-.064a7 7 0 0 0 .455-.331l.031-.022a7 7 0 0 0 .378-.33l.008-.006c.022-.018.04-.035.062-.056q.194-.19.371-.389.012-.011.022-.024l.017-.018q.182-.216.35-.448l.009-.01.008-.011a6.402 6.402 0 0 0 1.176-3.448l.005-.087q.008-.093.006-.2l-.01-.007v-.08a8 8 0 0 0-.039-.648v-.024a6 6 0 0 0-.105-.637q-.005-.012-.007-.025a6 6 0 0 0-.158-.584q-.013-.032-.02-.063a5 5 0 0 0-.21-.545l-.035-.075a5 5 0 0 0-.312-.588 6 6 0 0 0-.193-.315 3 3 0 0 0-.12-.169l-.051-.069a5 5 0 0 0-.358-.442q-.03-.032-.059-.066l-.057-.063a1.836 1.836 0 0 0-.524-.503 6 6 0 0 0-.465-.361 8 8 0 0 0-.455-.29l-.021-.015-.021-.014a7 7 0 0 0-.515-.266q0-.002-.006-.003l-.008-.004a6.4 6.4 0 0 0-2.358-.572c.576-.02 1.89-.166 2.744-1.017 1.12-1.117 1.018-3.031 1.018-3.031s-1.91-.102-3.027 1.018c-1.06 1.056-1.03 2.826-1.023 3.015l-.075.001-.04.002q-.09 0-.176.005c.004-.096.044-1.453-.76-2.253-.833-.833-2.257-.756-2.257-.756s-.077 1.425.76 2.258c.676.677 1.743.753 2.12.758m0 0 .137-.007v.005s-.05.003-.137.002"/></svg>Test lookup</button>
+    <button role="tab" id="tab-browse" data-tab="browse" aria-selected="false"><svg class="omark" viewBox="0 0 23.1 23.1" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11.54 23.067c6.37 0 11.53-5.17 11.53-11.54l-.01-.004a9 9 0 0 0-.02-.63 9.464 9.464 0 0 0-.06-.7l-.017-.124-.015-.125a5 5 0 0 0-.042-.304q-.016-.079-.028-.158a11.5 11.5 0 0 0-.581-2.09 11 11 0 0 0-.735-1.554l-.01-.02c-.28-.487-.592-.956-.935-1.394a11.735 11.735 0 0 0-1.134-1.253c-.018-.017-.032-.031-.053-.049a11 11 0 0 0-1.292-1.048q-.018-.014-.038-.026a12 12 0 0 0-.728-.47c-.21-.125-.427-.24-.648-.353l-.098-.049q-.352-.17-.71-.318-.063-.026-.126-.046a11 11 0 0 0-.665-.241q-.04-.01-.078-.024L15.023.54a9 9 0 0 0-.752-.21l-.083-.017-.082-.018a12 12 0 0 0-.717-.143l-.033-.007a9.672 9.672 0 0 0-.832-.098q-.094-.012-.19-.014A10.5 10.5 0 0 0 10.893.02a10.176 10.176 0 0 0-.7.06q-.11.01-.223.024L9.944.11a5 5 0 0 0-.462.07A11.3 11.3 0 0 0 5.838 1.49l-.017.01a12 12 0 0 0-1.432.963q-.645.511-1.218 1.106l-.049.05q-.552.591-1.025 1.252l-.027.039-.026.038a12 12 0 0 0-.469.728q-.187.321-.353.651l-.05.098c-.111.232-.22.473-.318.711L.831 7.2l-.022.063q-.132.327-.242.665-.01.04-.023.078l-.008.024q-.122.366-.21.749l-.018.082-.017.082Q.21 9.3.15 9.661l-.007.032q-.007.02-.007.045-.061.388-.091.787-.012.094-.014.19Q0 11.116 0 11.53c0 6.37 5.17 11.537 11.54 11.537m.32-17.979c-.18.007-.287.001-.287.001l-.001-.016q.052.002.103.006.068.006.138.007zm-.716 0a6.42 6.42 0 0 0-4.182 1.895l-.01.013-.01.012a8 8 0 0 0-.39.43l-.022.032-.023.031A6 6 0 0 0 6.148 8l-.026.045-.019.03c-.08.13-.158.253-.23.383q-.027.052-.051.106-.015.036-.032.069l-.048.094c-.05.095-.099.191-.138.291q-.029.066-.05.133l-.037.102-.053.14q-.042.104-.077.213-.026.086-.046.175l-.031.126-.023.083c-.02.076-.042.152-.057.232q-.031.156-.049.31l-.011.086-.007.039a1.4 1.4 0 0 0-.028.199 6 6 0 0 0-.031.658 6.435 6.435 0 0 0 7.084 6.402q.058-.007.114-.016a9.955 9.955 0 0 1 .185-.025c.112-.014.22-.027.328-.05q.112-.022.22-.053l.185-.046q.104-.023.2-.052c.109-.031.214-.073.319-.115q.046-.017.093-.033.084-.026.166-.062.106-.045.206-.096.067-.033.137-.065.105-.045.21-.101c.122-.063.241-.137.36-.21l.053-.031q.055-.029.105-.064a7 7 0 0 0 .455-.331l.031-.022a7 7 0 0 0 .378-.33l.008-.006c.022-.018.04-.035.062-.056q.194-.19.371-.389.012-.011.022-.024l.017-.018q.182-.216.35-.448l.009-.01.008-.011a6.402 6.402 0 0 0 1.176-3.448l.005-.087q.008-.093.006-.2l-.01-.007v-.08a8 8 0 0 0-.039-.648v-.024a6 6 0 0 0-.105-.637q-.005-.012-.007-.025a6 6 0 0 0-.158-.584q-.013-.032-.02-.063a5 5 0 0 0-.21-.545l-.035-.075a5 5 0 0 0-.312-.588 6 6 0 0 0-.193-.315 3 3 0 0 0-.12-.169l-.051-.069a5 5 0 0 0-.358-.442q-.03-.032-.059-.066l-.057-.063a1.836 1.836 0 0 0-.524-.503 6 6 0 0 0-.465-.361 8 8 0 0 0-.455-.29l-.021-.015-.021-.014a7 7 0 0 0-.515-.266q0-.002-.006-.003l-.008-.004a6.4 6.4 0 0 0-2.358-.572c.576-.02 1.89-.166 2.744-1.017 1.12-1.117 1.018-3.031 1.018-3.031s-1.91-.102-3.027 1.018c-1.06 1.056-1.03 2.826-1.023 3.015l-.075.001-.04.002q-.09 0-.176.005c.004-.096.044-1.453-.76-2.253-.833-.833-2.257-.756-2.257-.756s-.077 1.425.76 2.258c.676.677 1.743.753 2.12.758m0 0 .137-.007v.005s-.05.003-.137.002"/></svg>Browse packages</button>
   </div>
 </div></div>
 <div class="band mainband">
+
+  <section id="browseView" hidden>
+    <div class="searchbox"><input id="bq" type="search" autocomplete="off" placeholder="Search packages — e.g. Mens, Women, Full body, Diabetes" aria-label="Search packages"></div>
+    <div class="groups" id="bgroups" role="group" aria-label="Package groups"></div>
+    <div class="bar">
+      <h2 id="btitle">Packages</h2>
+      <div class="ctl">
+        <label>Sort <select id="bsort">
+          <option value="price">Price: low to high</option>
+          <option value="priceDesc">Price: high to low</option>
+          <option value="params">Most parameters</option>
+          <option value="perParam">Price per parameter</option>
+          <option value="tat">Fastest TAT</option>
+        </select></label>
+        <button class="go small" id="buse" hidden>Check tests against these</button>
+      </div>
+    </div>
+    <div class="list" id="blist"></div>
+  </section>
 
   <section class="tool" id="testView" hidden>
     <div>
@@ -200,7 +230,7 @@ select{background:var(--card)}
   <section class="tool" id="optTool">
     <div>
       <div class="searchbox">
-        <input id="q" type="search" autocomplete="off" placeholder="Search a test, parameter or package — e.g. HbA1c, TSH, Mens" aria-label="Search tests" role="combobox" aria-expanded="false" aria-controls="sugg">
+        <input id="q" type="search" autocomplete="off" placeholder="Search a test or parameter — e.g. HbA1c, TSH, Vitamin D" aria-label="Search tests" role="combobox" aria-expanded="false" aria-controls="sugg">
         <div id="sugg" role="listbox"></div>
       </div>
       <div class="chips" id="chips"></div>
@@ -309,7 +339,7 @@ async function load(city) {
   picked = picked.filter(id => DB.tests.has(id));
   const when = src === 'live' ? 'Live prices' : `Snapshot from ${new Date(DB.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} (live API not reachable from this page)`;
   $('status').textContent = `${when} · ${DB.packages.length} packages · ${DB.tests.size} tests`;
-  renderQuick(); render(); lookup();
+  renderQuick(); render(); lookup(); if (!$('browseView').hidden) renderBrowse();
 }
 
 function search(q, demote = true) {
@@ -332,9 +362,11 @@ function pfTest(p, f = pf) {
   if (!f) return true;
   if (f.kind === 'gender') return f.g === 'male' ? forMen(p) : forWomen(p);
   if (f.kind === 'one') return p.id === f.id;
+  if (f.kind === 'ids') return f.ids.includes(p.id);
+  if (f.kind === 'group') return (GROUPS.find(x => x.k === f.k) || GROUPS[0]).f(p);
   return norm(p.name).includes(norm(f.q));
 }
-const pfLabel = f => !f ? '' : f.kind === 'gender' ? (f.g === 'male' ? "Men's packages" : "Women's packages") : f.kind === 'one' ? (DB.packages.find(p => p.id === f.id)?.name || 'Package') : `Packages: “${f.q}”`;
+const pfLabel = f => !f ? '' : f.kind === 'ids' ? f.l.replace(/^./, c => c.toUpperCase()) : f.kind === 'group' ? `${(GROUPS.find(x => x.k === f.k) || GROUPS[0]).l.replace(/^Men$/, "Men's").replace(/^Women$/, "Women's")} packages` : f.kind === 'gender' ? (f.g === 'male' ? "Men's packages" : "Women's packages") : f.kind === 'one' ? (DB.packages.find(p => p.id === f.id)?.name || 'Package') : `Packages: “${f.q}”`;
 function pkgSearch(q) {
   const n = norm(q); if (n.length < 2) return [];
   const words = n.replace(/\b(package|packages|checkup|checkups|check up|health|profile|test|tests)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -355,7 +387,7 @@ function showSugg() {
   const q = $('q').value; cursor = -1;
   const box = $('sugg');
   if (!q.trim() || !DB) { box.classList.remove('open'); $('q').setAttribute('aria-expanded', 'false'); opts = []; return; }
-  const po = pkgSearch(q), to = search(q).map(o => ({ kind: 'test', ...o }));
+  const po = [], to = search(q).map(o => ({ kind: 'test', ...o })), pk = pkgSearch(q);
   opts = [...po, ...to];
   const row = (o, i) => o.kind === 'test'
     ? `<div class="opt" role="option" id="o${i}" data-i="${i}" aria-selected="false">
@@ -364,10 +396,11 @@ function showSugg() {
     : `<div class="opt pkgopt" role="option" id="o${i}" data-i="${i}" aria-selected="false">
       <span><b>${o.p ? esc(o.p.name) : 'Show ' + esc(pfLabel(o.f).replace(/^Packages: /, 'packages named '))}</b><small>${o.p ? `Package · ${o.p.tests.length} tests · ${o.p.nParams} parameters${tatText(o.p.tat) ? ' · TAT ' + esc(tatText(o.p.tat)) : ''}` : `${o.n} package${o.n == 1 ? '' : 's'}`}</small></span>
       <span class="pr">${o.p ? inr(o.p.price) : 'Filter'}</span></div>`;
-  box.innerHTML = opts.length
+  const hint = pk.length ? `<div class="hintrow" data-gobrowse="${esc(q)}">Looking for packages? Open “${esc(q)}” in Browse packages →</div>` : '';
+  box.innerHTML = hint + (opts.length
     ? (po.length ? `<div class="grp">Packages</div>` : '') + po.map((o, i) => row(o, i)).join('')
       + (to.length ? `<div class="grp">Tests</div>` : '') + to.map((o, i) => row(o, i + po.length)).join('')
-    : `<div class="opt"><span class="no">No test or package matches “${esc(q)}”</span></div>`;
+    : (hint ? '' : `<div class="opt"><span class="no">No test matches “${esc(q)}”</span></div>`));
   box.classList.add('open'); $('q').setAttribute('aria-expanded', 'true');
 }
 
@@ -432,7 +465,7 @@ function renderBest(sel, indiv, rows) {
     ${isKids(cand.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
 }
 
-function card(r, sel, top) {
+function card(r, sel, top, extra = '') {
   const { p } = r;
   const selNorm = new Set(sel.flatMap(t => [...t.pn]));
   const covHtml = sel.length ? `<div class="cov">${r.cov.map(c => `<div><span>${esc(c.t.name)}</span>${
@@ -454,6 +487,7 @@ function card(r, sel, top) {
       <div class="price"><b>${inr(p.price)}</b>${p.mrp > p.price ? `<s>${inr(p.mrp)}</s>` : ''}</div></div>
     ${isKids(p) ? kidsWarn() : ''}
     ${covHtml}
+    ${extra}
     <details><summary>See all ${p.tests.length} tests and ${p.nParams} parameters</summary><div class="tests">${testsHtml}</div></details>
   </article>`;
 }
@@ -472,7 +506,7 @@ function render() {
     params: (a, b) => b.p.nParams - a.p.nParams, tat: (a, b) => (a.ptat?.h ?? 1e9) - (b.ptat?.h ?? 1e9) || a.plan - b.plan, perParam: (a, b) => a.p.price / a.p.nParams - b.p.price / b.p.nParams };
   list.sort(by[s]);
   const bestId = sel.length ? rows.filter(r => r.full === sel.length).sort((a, b) => a.p.price - b.p.price)[0]?.p.id : null;
-  const scope = pf ? (pf.kind === 'gender' ? (pf.g === 'male' ? " men's" : " women's") : pf.kind === 'name' ? ` “${pf.q}”` : '') : '';
+  const scope = pf ? (pf.kind === 'gender' ? (pf.g === 'male' ? " men's" : " women's") : pf.kind === 'group' ? ' ' + (GROUPS.find(x => x.k === pf.k)?.l || '').toLowerCase().replace(/^men$/, "men's").replace(/^women$/, "women's") : pf.kind === 'name' ? ` “${pf.q}”` : '') : '';
   $('listTitle').textContent = sel.length ? `${list.length}${scope} package${list.length == 1 ? '' : 's'} with your test${sel.length > 1 ? 's' : ''}` : pf ? `${list.length}${scope} package${list.length == 1 ? '' : 's'}` : `All ${list.length} packages`;
   $('list').innerHTML = list.length ? list.map(r => card(r, sel, r.p.id === bestId)).join('')
     : !sel.length ? `<div class="empty">No packages match this filter.</div>` : `<div class="empty">No${scope} package includes ${sel.length > 1 ? 'these tests' : 'this test'}${showPart ? '' : ' in full. Tick “Show partial matches” to see packages with some of its parameters'}.</div>`;
@@ -508,10 +542,55 @@ function detail(n) {
     ${inPk ? `<button class="go" data-find="${t.id}">See ${inPk} package${inPk == 1 ? '' : 's'} with this test</button>` : '<p class="count">Not in any package — book it on its own.</p>'}`;
 }
 
+const GROUPS = [
+  { k: 'all', l: 'All', f: () => true },
+  { k: 'men', l: 'Men', f: p => forMen(p) },
+  { k: 'women', l: 'Women', f: p => forWomen(p) || /pcod|antenatal/i.test(p.name) },
+  { k: 'full', l: 'Full body', f: p => /full body/i.test(p.name) },
+  { k: 'senior', l: 'Senior citizen', f: p => /senior/i.test(p.name) },
+  { k: 'kids', l: 'Kids', f: p => /child|kid|infant/i.test(p.name) },
+  { k: 'preg', l: 'Pregnancy & fertility', f: p => /antenatal|fertility|pcod/i.test(p.name) },
+  { k: 'diab', l: 'Diabetes', f: p => /diabet|glucose tolerance/i.test(p.name) },
+  { k: 'heart', l: 'Heart', f: p => /heart/i.test(p.name) },
+  { k: 'thyroid', l: 'Thyroid', f: p => /thyroid/i.test(p.name) },
+  { k: 'weight', l: 'Weight & nutrition', f: p => /vitamin|weight|glp|gut|intolerance/i.test(p.name) },
+  { k: 'fever', l: 'Fever & infection', f: p => /fever|dengue|malaria|influenza|flu|covid|std/i.test(p.name) },
+  { k: 'allergy', l: 'Allergy', f: p => /allerg|immunocap/i.test(p.name) },
+  { k: 'cancer', l: 'Cancer', f: p => /cancer|chemo/i.test(p.name) },
+  { k: 'hair', l: 'Hair fall', f: p => /hair/i.test(p.name) },
+];
+let bg = store.get('bg', 'all');
+function browseList() {
+  const q = $('bq').value.trim(), n = norm(q);
+  const words = n.split(/\s+/).filter(Boolean);
+  const gw = words.find(w => MEN.test(w) || WOMEN.test(w));
+  let g = GROUPS.find(x => x.k === bg) || GROUPS[0], textQ = n;
+  if (gw) { g = GROUPS.find(x => x.k === (MEN.test(gw) ? 'men' : 'women')); textQ = words.filter(w => w !== gw && !/^(package|packages|checkup|checkups|health)$/.test(w)).join(' '); }
+  const list = DB.packages.filter(p => g.f(p) && (!textQ || norm(p.name).includes(textQ)));
+  return { g, list, textQ };
+}
+function renderBrowse() {
+  if (!DB) return;
+  const { g, list, textQ } = browseList();
+  $('bgroups').innerHTML = GROUPS.map(x => { const c = DB.packages.filter(x.f).length; return c ? `<button data-bg="${x.k}" aria-pressed="${x.k === g.k}">${esc(x.l)} <span>${c}</span></button>` : ''; }).join('');
+  const s = $('bsort').value;
+  const by = { price: (a, b) => a.price - b.price, priceDesc: (a, b) => b.price - a.price, params: (a, b) => b.nParams - a.nParams,
+    perParam: (a, b) => a.price / a.nParams - b.price / b.nParams, tat: (a, b) => (a.tat?.h ?? 1e9) - (b.tat?.h ?? 1e9) || a.price - b.price };
+  list.sort(by[s]);
+  const label = g.k === 'all' ? '' : g.l.toLowerCase().replace(/^men$/, "men's").replace(/^women$/, "women's") + ' ';
+  $('btitle').textContent = `${list.length} ${label}package${list.length == 1 ? '' : 's'}${textQ ? ` matching “${$('bq').value.trim()}”` : ''}`;
+  $('buse').hidden = g.k === 'all' || !list.length;
+  $('buse').textContent = `Check tests against these ${list.length}`;
+  $('blist').innerHTML = list.length ? list.map(p => card({ p, cov: [], full: 0, part: 0, plan: p.price, ptat: p.tat }, [], false,
+      `<div class="cardact"><button class="go" data-usepkg="${p.id}">Check tests against this package</button></div>`)).join('')
+    : `<div class="empty">No packages match. Try another word or pick a group above.</div>`;
+}
+
 function tab(name) {
-  const t = name === 'tests' ? 'tests' : 'packages';
+  const t = ['tests', 'browse'].includes(name) ? name : 'packages';
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-  $('testView').hidden = t !== 'tests'; $('optTool').hidden = $('optList').hidden = t === 'tests';
+  $('testView').hidden = t !== 'tests'; $('browseView').hidden = t !== 'browse'; $('optTool').hidden = $('optList').hidden = t !== 'packages';
+  if (t === 'browse') renderBrowse();
   if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
 }
 
@@ -532,9 +611,12 @@ $('q').addEventListener('keydown', e => {
   } else if (e.key === 'Enter') { e.preventDefault(); choose(opts[Math.max(cursor, 0)]); }
   else if (e.key === 'Escape') $('sugg').classList.remove('open');
 });
-$('sugg').addEventListener('mousedown', e => { const o = e.target.closest('[data-i]'); if (o) { e.preventDefault(); choose(opts[+o.dataset.i]); } });
+$('sugg').addEventListener('mousedown', e => { const gb = e.target.closest('[data-gobrowse]'); if (gb) { e.preventDefault(); $('bq').value = gb.dataset.gobrowse; $('q').value = ''; $('sugg').classList.remove('open'); tab('browse'); return; } const o = e.target.closest('[data-i]'); if (o) { e.preventDefault(); choose(opts[+o.dataset.i]); } });
 document.addEventListener('click', e => {
   if (!e.target.closest('.searchbox')) $('sugg').classList.remove('open');
+  const bgb = e.target.closest('[data-bg]'); if (bgb) { bg = bgb.dataset.bg; store.set('bg', bg); $('bq').value = ''; renderBrowse(); }
+  const up = e.target.closest('[data-usepkg]'); if (up) { pf = { kind: 'one', id: DB.packages.find(p => String(p.id) === up.dataset.usepkg)?.id }; store.set('pf', pf); render(); tab('packages'); scrollTo(0, 0); $('q').focus(); }
+  if (e.target.closest('#buse')) { const { g, textQ, list } = browseList(); pf = textQ ? { kind: 'ids', ids: list.map(p => p.id), l: $('btitle').textContent.replace(/^\d+ /, '') } : { kind: 'group', k: g.k }; store.set('pf', pf); render(); tab('packages'); scrollTo(0, 0); $('q').focus(); }
   if (e.target.closest('[data-rmpf]')) { pf = null; store.set('pf', null); render(); }
   const rm = e.target.closest('[data-rm]'); if (rm) { picked = picked.filter(id => String(id) !== rm.dataset.rm); store.set('picked', picked); render(); }
   const tb = e.target.closest('[data-tab]'); if (tb) tab(tb.dataset.tab);
@@ -543,6 +625,8 @@ document.addEventListener('click', e => {
   const fd = e.target.closest('[data-find]'); if (fd) { const id = [...DB.tests.keys()].find(k => String(k) === fd.dataset.find); if (id != null) { picked = [id]; store.set('picked', picked); render(); tab('packages'); scrollTo(0, 0); } }
   const ad = e.target.closest('[data-add]'); if (ad) { const t = [...DB.tests.values()].find(t => String(t.id) === ad.dataset.add); if (t) pick(t.id); }
 });
+let bt; $('bq').addEventListener('input', () => { clearTimeout(bt); bt = setTimeout(renderBrowse, 120); });
+$('bsort').addEventListener('change', renderBrowse);
 let lt; $('tq').addEventListener('input', () => { clearTimeout(lt); lt = setTimeout(lookup, 120); });
 window.addEventListener('hashchange', () => tab(location.hash.slice(1)));
 tab(location.hash.slice(1) || 'packages');
