@@ -88,6 +88,10 @@ mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;bo
 .tatrow{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--or);font-size:15px}
 .tatrow svg{width:22px;height:22px;flex:none;color:var(--or)}
 .tatrow b{font-size:18px}
+.warn{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:9px 12px;border-radius:8px;background:light-dark(#fff1c2,#3b2f0a);border:1px solid light-dark(#e0a400,#a07a00);color:var(--ink);font-size:14px;line-height:1.4}
+.warn svg{width:18px;height:18px;flex:none;margin-top:1px;color:light-dark(#9a6b00,#ffcf4d)}
+.warn b{font-weight:700}
+.alt{margin:10px 0 0;font-size:15px}
 .status{font-size:13px;color:var(--mute);margin-top:6px}
 footer{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;margin-top:18px;border-bottom:2px solid var(--line)}
@@ -240,6 +244,9 @@ const paramsOf = t => {
 };
 
 const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const isKids = p => /child|kid/i.test(p.name);
+const WARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>';
+const kidsWarn = () => `<p class="warn">${WARN_ICON}<span><b>Kids' package.</b> Check the patient's age before offering it. Not for adult customers.</span></p>`;
 const tatLabel = h => h == null ? '' : h <= 48 ? `${h} hours` : `${Math.ceil(h / 24)} days`;
 function tatText(x) {
   if (!x) return '';
@@ -348,6 +355,12 @@ function evaluate() {
 }
 
 const tatRow = (x, multi) => tatText(x) ? `<div class="tatrow">${CLOCK}<span>TAT <b>${esc(tatText(x))}</b>${multi ? '<br><small class="no">longest report in this plan</small>' : ''}</span></div>` : '';
+function adultAlt(rows, indiv, sel) {
+  const a = rows.filter(r => r.full > 0 && !isKids(r.p)).sort((x, y) => x.plan - y.plan || y.p.nParams - x.p.nParams)[0];
+  if (!a || a.plan >= indiv) return `<p class="alt">For an adult: book the test${sel.length > 1 ? 's' : ''} individually — <b>${inr(indiv)}</b>${tatText(maxTat(sel.map(t => t.tat))) ? ' · TAT ' + esc(tatText(maxTat(sel.map(t => t.tat)))) : ''}</p>`;
+  const n = a.cov.filter(c => !c.full).length;
+  return `<p class="alt">For an adult: <b>${esc(a.p.name)}</b>${n ? ` + ${n} add-on${n > 1 ? 's' : ''}` : ''} — <b>${inr(a.plan)}</b>${tatText(a.ptat) ? ' · TAT ' + esc(tatText(a.ptat)) : ''}</p>`;
+}
 function renderBest(sel, indiv, rows) {
   const b = $('best');
   if (!sel.length) { b.innerHTML = `<p class="lbl">Best plan</p><p class="what">Add a test to start</p><p class="sub">You'll see every package that contains it, plus the cheapest way to cover all the tests you add.</p>`; return; }
@@ -356,7 +369,7 @@ function renderBest(sel, indiv, rows) {
     b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(indiv)}</p>
       <p class="what">Book the test${sel.length > 1 ? 's' : ''} individually</p>
       ${tatRow(maxTat(sel.map(t => t.tat)), sel.length > 1)}
-      <p class="sub">${cand ? `Cheapest package route costs ${inr(cand.plan)} (${esc(cand.p.name)}), but it gives ${cand.p.nParams} parameters vs ${sel.reduce((s, t) => s + t.nParams, 0)}.` : 'No package contains these tests.'}</p>`;
+      <p class="sub">${cand ? `Cheapest package route costs ${inr(cand.plan)} (${esc(cand.p.name)}${isKids(cand.p) ? ', kids only' : ''}), but it gives ${cand.p.nParams} parameters vs ${sel.reduce((s, t) => s + t.nParams, 0)}.` : 'No package contains these tests.'}</p>`;
     return;
   }
   const add = cand.cov.filter(c => !c.full);
@@ -364,7 +377,8 @@ function renderBest(sel, indiv, rows) {
     <p class="what">${esc(cand.p.name)}${add.length ? ' + ' + add.length + ' add-on test' + (add.length > 1 ? 's' : '') : ''}</p>
     ${tatRow(cand.ptat, add.length > 0)}
     <p><span class="save">Saves ${inr(indiv - cand.plan)}</span> vs ${inr(indiv)} booked individually, and gives ${cand.p.nParams} parameters.</p>
-    ${add.length ? `<ul>${add.map(c => `<li>Add ${esc(c.t.name)} — ${inr(c.t.price)}</li>`).join('')}</ul>` : ''}`;
+    ${add.length ? `<ul>${add.map(c => `<li>Add ${esc(c.t.name)} — ${inr(c.t.price)}</li>`).join('')}</ul>` : ''}
+    ${isKids(cand.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
 }
 
 function card(r, sel, top) {
@@ -383,11 +397,11 @@ function card(r, sel, top) {
       <div class="tags">${top ? '<span class="tag g">Cheapest package</span>' : ''}${tatTag(p.tat)}<span class="tag tg">${p.tests.length} tests</span><span class="tag to">${p.nParams} parameters</span>
       <span class="tag">${inr(Math.round(p.price / Math.max(p.nParams, 1)))} per parameter</span>
       ${p.fasting ? '<span class="tag">Fasting needed</span>' : '<span class="tag">No fasting</span>'}
-      ${/child|kid/i.test(p.name) ? '<span class="tag">For kids</span>' : ''}
       ${/antenatal|pregnan/i.test(p.name) ? '<span class="tag">Pregnancy</span>' : ''}
       ${p.gender !== 'both' ? `<span class="tag">${esc(p.gender[0].toUpperCase() + p.gender.slice(1))} only</span>` : ''}
 </div></div>
       <div class="price"><b>${inr(p.price)}</b>${p.mrp > p.price ? `<s>${inr(p.mrp)}</s>` : ''}</div></div>
+    ${isKids(p) ? kidsWarn() : ''}
     ${covHtml}
     <details><summary>See all ${p.tests.length} tests and ${p.nParams} parameters</summary><div class="tests">${testsHtml}</div></details>
   </article>`;
