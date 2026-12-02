@@ -92,6 +92,9 @@ mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;bo
 .warn svg{width:18px;height:18px;flex:none;margin-top:1px;color:light-dark(#9a6b00,#ffcf4d)}
 .warn b{font-weight:700}
 .alt{margin:10px 0 0;font-size:15px}
+.grp{padding:8px 14px 4px;font-size:12px;font-weight:700;color:var(--mute);background:var(--panel);text-transform:none}
+.pkgopt b{color:var(--gdeep)}
+.chip.pchip{background:#17A578;border-color:#17A578;color:#fff}.chip.pchip button{color:#fff}
 .status{font-size:13px;color:var(--mute);margin-top:6px}
 footer{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;margin-top:18px;border-bottom:2px solid var(--line)}
@@ -192,7 +195,7 @@ select{background:var(--card)}
   <section class="tool" id="optTool">
     <div>
       <div class="searchbox">
-        <input id="q" type="search" autocomplete="off" placeholder="Search a test or parameter — e.g. HbA1c, TSH, Vitamin D" aria-label="Search tests" role="combobox" aria-expanded="false" aria-controls="sugg">
+        <input id="q" type="search" autocomplete="off" placeholder="Search a test, parameter or package — e.g. HbA1c, TSH, Mens" aria-label="Search tests" role="combobox" aria-expanded="false" aria-controls="sugg">
         <div id="sugg" role="listbox"></div>
       </div>
       <div class="chips" id="chips"></div>
@@ -236,7 +239,7 @@ const norm = s => String(s || '').toLowerCase().replace(/haem/g, 'hem').replace(
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('po_' + k)) ?? d } catch { return d } },
                 set(k, v) { try { localStorage.setItem('po_' + k, JSON.stringify(v)) } catch {} } };
 
-let DB = null, picked = store.get('picked', []), cursor = -1, opts = [];
+let DB = null, picked = store.get('picked', []), cursor = -1, opts = [], pf = store.get('pf', null);
 
 const paramsOf = t => {
   const p = (t.parameters || []).map(x => x.name).filter(Boolean);
@@ -317,15 +320,56 @@ function search(q, demote = true) {
   return out.sort((a, b) => b.s - a.s).slice(0, 14);
 }
 
+const MEN = /^(men|mens|men s|man|male|males|gents|gent|his|him)$/, WOMEN = /^(women|womens|women s|woman|female|females|ladies|lady|her|she)$/;
+const forMen = p => p.gender === 'male' || /\b(men|male)\b/i.test(p.name);
+const forWomen = p => p.gender === 'female' || /\b(women|female)\b/i.test(p.name);
+function pfTest(p, f = pf) {
+  if (!f) return true;
+  if (f.kind === 'gender') return f.g === 'male' ? forMen(p) : forWomen(p);
+  if (f.kind === 'one') return p.id === f.id;
+  return norm(p.name).includes(norm(f.q));
+}
+const pfLabel = f => !f ? '' : f.kind === 'gender' ? (f.g === 'male' ? "Men's packages" : "Women's packages") : f.kind === 'one' ? (DB.packages.find(p => p.id === f.id)?.name || 'Package') : `Packages: “${f.q}”`;
+function pkgSearch(q) {
+  const n = norm(q); if (n.length < 2) return [];
+  const words = n.replace(/\b(package|packages|checkup|checkups|check up|health|profile|test|tests)\b/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const out = [];
+  const gw = words.find(w => MEN.test(w) || WOMEN.test(w));
+  if (gw) {
+    const f = { kind: 'gender', g: MEN.test(gw) ? 'male' : 'female' };
+    out.push({ kind: 'pf', f, n: DB.packages.filter(p => pfTest(p, f)).length });
+    return out;
+  }
+  const hits = DB.packages.filter(p => norm(p.name).includes(n));
+  if (hits.length > 1) out.push({ kind: 'pf', f: { kind: 'name', q: q.trim() }, n: hits.length });
+  hits.slice(0, 4).forEach(p => out.push({ kind: 'pf', f: { kind: 'one', id: p.id }, p }));
+  return out;
+}
+
 function showSugg() {
-  const q = $('q').value; opts = search(q); cursor = -1;
+  const q = $('q').value; cursor = -1;
   const box = $('sugg');
-  if (!q.trim() || !DB) { box.classList.remove('open'); $('q').setAttribute('aria-expanded', 'false'); return; }
-  box.innerHTML = opts.length ? opts.map((o, i) => `<div class="opt" role="option" id="o${i}" data-i="${i}" aria-selected="false">
+  if (!q.trim() || !DB) { box.classList.remove('open'); $('q').setAttribute('aria-expanded', 'false'); opts = []; return; }
+  const po = pkgSearch(q), to = search(q).map(o => ({ kind: 'test', ...o }));
+  opts = [...po, ...to];
+  const row = (o, i) => o.kind === 'test'
+    ? `<div class="opt" role="option" id="o${i}" data-i="${i}" aria-selected="false">
       <span><b>${esc(o.t.name)}</b><small>${o.t.nParams} parameter${o.t.nParams == 1 ? '' : 's'}${tatText(o.t.tat) ? ' · TAT ' + esc(tatText(o.t.tat)) : ''}${o.why ? ' · ' + esc(o.why) : ''}${picked.includes(o.t.id) ? ' · already added' : ''}</small></span>
-      <span class="pr">${inr(o.t.price)}</span></div>`).join('')
-    : `<div class="opt"><span class="no">No test matches “${esc(q)}”</span></div>`;
+      <span class="pr">${inr(o.t.price)}</span></div>`
+    : `<div class="opt pkgopt" role="option" id="o${i}" data-i="${i}" aria-selected="false">
+      <span><b>${o.p ? esc(o.p.name) : 'Show ' + esc(pfLabel(o.f).replace(/^Packages: /, 'packages named '))}</b><small>${o.p ? `Package · ${o.p.tests.length} tests · ${o.p.nParams} parameters${tatText(o.p.tat) ? ' · TAT ' + esc(tatText(o.p.tat)) : ''}` : `${o.n} package${o.n == 1 ? '' : 's'}`}</small></span>
+      <span class="pr">${o.p ? inr(o.p.price) : 'Filter'}</span></div>`;
+  box.innerHTML = opts.length
+    ? (po.length ? `<div class="grp">Packages</div>` : '') + po.map((o, i) => row(o, i)).join('')
+      + (to.length ? `<div class="grp">Tests</div>` : '') + to.map((o, i) => row(o, i + po.length)).join('')
+    : `<div class="opt"><span class="no">No test or package matches “${esc(q)}”</span></div>`;
   box.classList.add('open'); $('q').setAttribute('aria-expanded', 'true');
+}
+
+function choose(o) {
+  if (!o) return;
+  if (o.kind === 'test') return pick(o.t.id);
+  pf = o.f; store.set('pf', pf); $('q').value = ''; $('sugg').classList.remove('open'); render();
 }
 
 function pick(id) {
@@ -347,7 +391,7 @@ function evaluate() {
   const sel = picked.map(id => DB.tests.get(id)).filter(Boolean);
   const indiv = sel.reduce((s, t) => s + (t.price || 0), 0);
   const g = $('gender').value;
-  const rows = DB.packages.filter(p => !g || p.gender === 'both' || p.gender === g).map(p => {
+  const rows = DB.packages.filter(p => (!g || p.gender === 'both' || p.gender === g) && pfTest(p)).map(p => {
     const cov = sel.map(t => ({ t, ...coverage(p, t) }));
     const full = cov.filter(c => c.full).length, part = cov.filter(c => !c.full && c.hit).length;
     const addons = cov.filter(c => !c.full).reduce((s, c) => s + (c.t.price || 0), 0);
@@ -365,7 +409,7 @@ function adultAlt(rows, indiv, sel) {
 }
 function renderBest(sel, indiv, rows) {
   const b = $('best');
-  if (!sel.length) { b.innerHTML = `<p class="lbl">Best plan</p><p class="what">Add a test to start</p><p class="sub">You'll see every package that contains it, plus the cheapest way to cover all the tests you add.</p>`; return; }
+  if (!sel.length) { b.innerHTML = `<p class="lbl">Best plan${pf ? ' · ' + esc(pfLabel(pf)) : ''}</p><p class="what">Add a test to start</p><p class="sub">You'll see every package that contains it, plus the cheapest way to cover all the tests you add.</p>`; return; }
   const cand = rows.filter(r => r.full > 0).sort((a, b) => a.plan - b.plan || b.p.nParams - a.p.nParams)[0];
   if (!cand || cand.plan >= indiv) {
     b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(indiv)}</p>
@@ -412,8 +456,9 @@ function card(r, sel, top) {
 function render() {
   if (!DB) return;
   const { sel, indiv, rows } = evaluate();
-  $('chips').innerHTML = sel.map(t => `<span class="chip">${esc(t.name)} · ${inr(t.price)}<button data-rm="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join('');
-  $('quickWrap').style.display = sel.length ? 'none' : '';
+  $('chips').innerHTML = (pf ? `<span class="chip pchip">${esc(pfLabel(pf))}<button data-rmpf="1" aria-label="Remove package filter">×</button></span>` : '')
+    + sel.map(t => `<span class="chip">${esc(t.name)} · ${inr(t.price)}<button data-rm="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join('');
+  $('quickWrap').style.display = sel.length || pf ? 'none' : '';
   renderBest(sel, indiv, rows);
   const showPart = $('partial').checked;
   let list = sel.length ? rows.filter(r => r.full > 0 || (showPart && r.part > 0)) : rows;
@@ -422,9 +467,10 @@ function render() {
     params: (a, b) => b.p.nParams - a.p.nParams, tat: (a, b) => (a.ptat?.h ?? 1e9) - (b.ptat?.h ?? 1e9) || a.plan - b.plan, perParam: (a, b) => a.p.price / a.p.nParams - b.p.price / b.p.nParams };
   list.sort(by[s]);
   const bestId = sel.length ? rows.filter(r => r.full === sel.length).sort((a, b) => a.p.price - b.p.price)[0]?.p.id : null;
-  $('listTitle').textContent = sel.length ? `${list.length} package${list.length == 1 ? '' : 's'} with your test${sel.length > 1 ? 's' : ''}` : `All ${list.length} packages`;
+  const scope = pf ? (pf.kind === 'gender' ? (pf.g === 'male' ? " men's" : " women's") : pf.kind === 'name' ? ` “${pf.q}”` : '') : '';
+  $('listTitle').textContent = sel.length ? `${list.length}${scope} package${list.length == 1 ? '' : 's'} with your test${sel.length > 1 ? 's' : ''}` : pf ? `${list.length}${scope} package${list.length == 1 ? '' : 's'}` : `All ${list.length} packages`;
   $('list').innerHTML = list.length ? list.map(r => card(r, sel, r.p.id === bestId)).join('')
-    : `<div class="empty">No package includes ${sel.length > 1 ? 'these tests' : 'this test'}${showPart ? '' : ' in full. Tick “Show partial matches” to see packages with some of its parameters'}.</div>`;
+    : !sel.length ? `<div class="empty">No packages match this filter.</div>` : `<div class="empty">No${scope} package includes ${sel.length > 1 ? 'these tests' : 'this test'}${showPart ? '' : ' in full. Tick “Show partial matches” to see packages with some of its parameters'}.</div>`;
 }
 
 let tsel = null, thits = [];
@@ -478,12 +524,13 @@ $('q').addEventListener('keydown', e => {
     e.preventDefault(); cursor = (cursor + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
     document.querySelectorAll('#sugg .opt').forEach((el, i) => el.setAttribute('aria-selected', i === cursor));
     $('o' + cursor)?.scrollIntoView({ block: 'nearest' }); $('q').setAttribute('aria-activedescendant', 'o' + cursor);
-  } else if (e.key === 'Enter') { e.preventDefault(); pick(opts[Math.max(cursor, 0)].t.id); }
+  } else if (e.key === 'Enter') { e.preventDefault(); choose(opts[Math.max(cursor, 0)]); }
   else if (e.key === 'Escape') $('sugg').classList.remove('open');
 });
-$('sugg').addEventListener('mousedown', e => { const o = e.target.closest('[data-i]'); if (o) { e.preventDefault(); pick(opts[+o.dataset.i].t.id); } });
+$('sugg').addEventListener('mousedown', e => { const o = e.target.closest('[data-i]'); if (o) { e.preventDefault(); choose(opts[+o.dataset.i]); } });
 document.addEventListener('click', e => {
   if (!e.target.closest('.searchbox')) $('sugg').classList.remove('open');
+  if (e.target.closest('[data-rmpf]')) { pf = null; store.set('pf', null); render(); }
   const rm = e.target.closest('[data-rm]'); if (rm) { picked = picked.filter(id => String(id) !== rm.dataset.rm); store.set('picked', picked); render(); }
   const tb = e.target.closest('[data-tab]'); if (tb) tab(tb.dataset.tab);
   const ts = e.target.closest('[data-tsel]'); if (ts) { tsel = [...DB.tests.keys()].find(k => String(k) === ts.dataset.tsel); lookup(); }
