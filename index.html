@@ -131,6 +131,11 @@ table.cmp tr.grp td{background:var(--or-soft);color:var(--ink);font-weight:700;f
 .cmphead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:26px}
 .cmphead h2{font-size:20px;margin:0}
 .cmpstats{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.bill{list-style:none;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:14px}
+.bill li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.bill li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bill li.inc{color:var(--mute)}
+.bill li.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;font-weight:700;font-size:15px}
 .status{font-size:13px;color:var(--mute);margin-top:6px}
 footer{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;margin-top:18px;border-bottom:2px solid var(--line)}
@@ -519,6 +524,21 @@ function adultAlt(rows, indiv, sel) {
 function renderBest(sel, indiv, rows) {
   const b = $('best');
   if (!sel.length) { b.innerHTML = `<p class="lbl">Best plan${pf ? ' · ' + esc(pfLabel(pf)) : ''}</p><p class="what">Add a test to start</p><p class="sub">You'll see every package that contains it, plus the cheapest way to cover all the tests you add.</p>`; return; }
+  if (pf && rows.length) {
+    const c = [...rows].sort((a, b) => a.plan - b.plan || b.full - a.full || b.p.nParams - a.p.nParams)[0];
+    const inc = c.cov.filter(x => x.full), add = c.cov.filter(x => !x.full);
+    const diff = c.plan - indiv;
+    b.innerHTML = `<p class="lbl">${pf.kind === 'one' ? 'Total with this package' : 'Best plan in ' + esc(pfLabel(pf))}</p><p class="big">${inr(c.plan)}</p>
+      <p class="what">${esc(c.p.name)}${add.length ? ' + ' + add.length + ' add-on test' + (add.length > 1 ? 's' : '') : ''}</p>
+      <ul class="bill"><li><span>${esc(c.p.name)}</span><b>${inr(c.p.price)}</b></li>
+        ${inc.map(x => `<li class="inc"><span>${esc(x.t.name)} — included</span><b>₹0</b></li>`).join('')}
+        ${add.map(x => `<li><span>Add ${esc(x.t.name)}</span><b>${inr(x.t.price)}</b></li>`).join('')}
+        <li class="tot"><span>Total</span><b>${inr(c.plan)}</b></li></ul>
+      ${tatRow(c.ptat, add.length > 0)}
+      <p class="sub">${diff > 0 ? `Booking only the test${sel.length > 1 ? 's' : ''} would cost ${inr(indiv)} — ${inr(diff)} less, but without the package's ${c.p.nParams} parameters.` : `Saves ${inr(-diff)} vs ${inr(indiv)} for the test${sel.length > 1 ? 's' : ''} alone, and gives ${c.p.nParams} parameters.`}</p>
+      ${isKids(c.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
+    return;
+  }
   const cand = rows.filter(r => r.full > 0).sort((a, b) => a.plan - b.plan || b.p.nParams - a.p.nParams)[0];
   if (!cand || cand.plan >= indiv) {
     b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(indiv)}</p>
@@ -571,14 +591,14 @@ function render() {
   $('quickWrap').style.display = sel.length || pf ? 'none' : '';
   renderBest(sel, indiv, rows);
   const showPart = $('partial').checked;
-  let list = sel.length ? rows.filter(r => r.full > 0 || (showPart && r.part > 0)) : rows;
+  let list = sel.length && !pf ? rows.filter(r => r.full > 0 || (showPart && r.part > 0)) : rows;
   const s = $('sort').value;
-  const by = { plan: (a, b) => (b.full - a.full) || a.plan - b.plan, price: (a, b) => a.p.price - b.p.price,
+  const by = { plan: (a, b) => pf ? a.plan - b.plan : (b.full - a.full) || a.plan - b.plan, price: (a, b) => a.p.price - b.p.price,
     params: (a, b) => b.p.nParams - a.p.nParams, tat: (a, b) => (a.ptat?.h ?? 1e9) - (b.ptat?.h ?? 1e9) || a.plan - b.plan, perParam: (a, b) => a.p.price / a.p.nParams - b.p.price / b.p.nParams };
   list.sort(by[s]);
   const bestId = sel.length ? rows.filter(r => r.full === sel.length).sort((a, b) => a.p.price - b.p.price)[0]?.p.id : null;
   const scope = pf ? (pf.kind === 'gender' ? (pf.g === 'male' ? " men's" : " women's") : pf.kind === 'group' ? ' ' + (GROUPS.find(x => x.k === pf.k)?.l || '').toLowerCase().replace(/^men$/, "men's").replace(/^women$/, "women's") : pf.kind === 'name' ? ` “${pf.q}”` : '') : '';
-  $('listTitle').textContent = sel.length ? `${list.length}${scope} package${list.length == 1 ? '' : 's'} with your test${sel.length > 1 ? 's' : ''}` : pf ? `${list.length}${scope} package${list.length == 1 ? '' : 's'}` : `All ${list.length} packages`;
+  $('listTitle').textContent = sel.length && pf ? `${list.length}${scope} package${list.length == 1 ? '' : 's'} · total with your test${sel.length > 1 ? 's' : ''}` : sel.length ? `${list.length}${scope} package${list.length == 1 ? '' : 's'} with your test${sel.length > 1 ? 's' : ''}` : pf ? `${list.length}${scope} package${list.length == 1 ? '' : 's'}` : `All ${list.length} packages`;
   $('list').innerHTML = list.length ? list.map(r => card(r, sel, r.p.id === bestId)).join('')
     : !sel.length ? `<div class="empty">No packages match this filter.</div>` : `<div class="empty">No${scope} package includes ${sel.length > 1 ? 'these tests' : 'this test'}${showPart ? '' : ' in full. Tick “Show partial matches” to see packages with some of its parameters'}.</div>`;
 }
