@@ -32,6 +32,15 @@ select{height:44px;border:1px solid var(--line);border-radius:8px;background:var
 :focus-visible{outline:3px solid var(--or);outline-offset:2px}
 .tool{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;margin-top:20px}
 .searchbox{position:relative}
+.sclear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:50%;background:var(--or-soft,#FFF4E6);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;z-index:2}
+.sclear:hover{background:#F26D00;color:#fff}
+.searchbox input{padding-right:56px!important}
+.searchbox input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.clearall{min-height:36px;padding:4px 14px;border-radius:999px;border:2px solid #F26D00;background:var(--card,#fff);color:#B54F00;font-size:14px;font-weight:700;cursor:pointer}
+.clearall:hover{background:#F26D00;color:#fff}
+.hit .kind{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-right:6px;background:#12A37D;color:#fff;vertical-align:1px}
+.grp2{font-size:13px;font-weight:700;color:var(--mute);margin:10px 2px 0}
+.pt{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}.pt li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;background:var(--card,#fff)}.pt li b{display:flex;justify-content:space-between;gap:8px}.pt li small{color:var(--mute)}
 .searchbox input{width:100%;height:56px;border:2px solid var(--ink);border-radius:10px;padding:0 16px;background:var(--bg)}
 .searchbox input:focus{border-color:var(--or);outline:none}
 #sugg{position:absolute;left:0;right:0;top:60px;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #0003;max-height:420px;overflow:auto;display:none}
@@ -294,7 +303,7 @@ body{background:light-dark(linear-gradient(180deg,#FFDDBA 0,#FFEBD7 520px,#FFF3E
 
   <section class="tool" id="testView" hidden>
     <div>
-      <div class="searchbox"><input id="tq" type="search" autocomplete="off" placeholder="Type a test, short name or parameter — e.g. TFT, CBC, LFT" aria-label="Look up a test"></div>
+      <div class="searchbox"><button class="sclear" id="tclear" type="button" aria-label="Clear search" hidden>×</button><input id="tq" type="search" autocomplete="off" placeholder="Type a test, short name or parameter — e.g. TFT, CBC, LFT" aria-label="Look up a test"></div>
       <div id="tquickWrap"><p class="hint">Common tests</p><div class="quick" id="tquick"></div></div>
       <p class="count" id="tcount"></p>
       <div class="hits" id="tres" role="listbox" aria-label="Matching tests"></div>
@@ -305,7 +314,7 @@ body{background:light-dark(linear-gradient(180deg,#FFDDBA 0,#FFEBD7 520px,#FFF3E
   <section class="tool" id="optTool">
     <div>
       <div class="searchbox">
-        <input id="q" type="search" autocomplete="off" placeholder="Search a test or parameter — e.g. HbA1c, TSH, Vitamin D" aria-label="Search tests" role="combobox" aria-expanded="false" aria-controls="sugg">
+        <button class="sclear" id="qclear" type="button" aria-label="Clear search" hidden>×</button><input id="q" type="search" autocomplete="off" placeholder="Search a test or parameter — e.g. HbA1c, TSH, Vitamin D" aria-label="Search tests" role="combobox" aria-expanded="false" aria-controls="sugg">
         <div id="sugg" role="listbox"></div>
       </div>
       <div class="chips" id="chips"></div>
@@ -587,7 +596,9 @@ function render() {
   if (!DB) return;
   const { sel, indiv, rows } = evaluate();
   $('chips').innerHTML = (pf ? `<span class="chip pchip">${esc(pfLabel(pf))}<button data-rmpf="1" aria-label="Remove package filter">×</button></span>` : '')
-    + sel.map(t => `<span class="chip">${esc(t.name)} · ${inr(t.price)}<button data-rm="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join('');
+    + sel.map(t => `<span class="chip">${esc(t.name)} · ${inr(t.price)}<button data-rm="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join('')
+    + (sel.length || pf ? `<button class="clearall" data-clearall>Clear all</button>` : '');
+  $('qclear').hidden = !$('q').value;
   $('quickWrap').style.display = sel.length || pf ? 'none' : '';
   renderBest(sel, indiv, rows);
   const showPart = $('partial').checked;
@@ -603,21 +614,40 @@ function render() {
     : !sel.length ? `<div class="empty">No packages match this filter.</div>` : `<div class="empty">No${scope} package includes ${sel.length > 1 ? 'these tests' : 'this test'}${showPart ? '' : ' in full. Tick “Show partial matches” to see packages with some of its parameters'}.</div>`;
 }
 
-let tsel = null, thits = [];
+let tsel = null, thits = [], tpk = null, phits = [];
 function lookup() {
   if (!DB) return;
   const q = $('tq').value.trim(), n = norm(q);
   $('tquickWrap').style.display = q ? 'none' : '';
+  $('tclear').hidden = !q;
   thits = n.length < 2 ? [] : search(q, false).slice(0, 12).map(h => h.t);
-  if (!thits.some(t => t.id === tsel)) tsel = thits[0]?.id ?? null;
-  $('tcount').textContent = n.length < 2 ? (q ? 'Type at least 2 letters.' : '') : thits.length ? `${thits.length} matching test${thits.length == 1 ? '' : 's'}` : `No test matches “${q}”.`;
+  phits = n.length < 2 ? [] : DB.packages.filter(p => norm(p.name).includes(n) || allWords(p.name, q)).sort((a, b) => a.price - b.price).slice(0, 8);
+  if (!phits.some(p => p.id === tpk)) tpk = null;
+  if (tpk == null && !thits.some(t => t.id === tsel)) tsel = thits[0]?.id ?? null;
+  if (tsel == null && tpk == null) tpk = phits[0]?.id ?? null;
+  if (tpk != null) tsel = null;
+  $('tcount').textContent = n.length < 2 ? (q ? 'Type at least 2 letters.' : '') : thits.length || phits.length ? [thits.length ? `${thits.length} matching test${thits.length == 1 ? '' : 's'}` : '', phits.length ? `${phits.length} matching package${phits.length == 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') : `No test or package matches “${q}”.`;
   $('tres').innerHTML = thits.map(t => `<button class="hit" role="option" data-tsel="${t.id}" aria-selected="${t.id === tsel}">
     <span><b>${esc(t.name)}</b><small>${t.params.length} parameter${t.params.length == 1 ? '' : 's'}${tatText(t.tat) ? ' · TAT ' + esc(tatText(t.tat)) : ''}${t.alias.length ? ' · ' + esc(t.alias.slice(0, 2).join(', ')) : ''}</small></span>
-    <span class="pr">${inr(t.price)}</span></button>`).join('');
+    <span class="pr">${inr(t.price)}</span></button>`).join('')
+    + (phits.length ? `<p class="grp2">${thits.length ? 'Also sold as a package' : 'Sold as a package'}</p>` + phits.map(p => `<button class="hit" role="option" data-tpk="${p.id}" aria-selected="${p.id === tpk}">
+    <span><b><span class="kind">Package</span>${esc(p.name)}</b><small>${p.tests.length} test${p.tests.length == 1 ? '' : 's'} · ${p.nParams} parameters${tatText(p.tat) ? ' · TAT ' + esc(tatText(p.tat)) : ''}</small></span>
+    <span class="pr">${inr(p.price)}</span></button>`).join('') : '');
   detail(n);
 }
 function detail(n) {
   const t = DB.tests.get(tsel), d = $('tdetail');
+  const pk = tpk != null && DB.packages.find(p => p.id === tpk);
+  if (pk) {
+    d.innerHTML = `<p class="lbl">Package · ${pk.tests.length} test${pk.tests.length == 1 ? '' : 's'} · ${pk.nParams} parameters</p>
+      <p class="what" style="font-size:22px;margin:4px 0 0">${esc(pk.name)}</p>
+      <p class="big">${inr(pk.price)}${pk.mrp > pk.price ? `<s>${inr(pk.mrp)}</s>` : ''}</p>
+      <div class="tags">${pk.fasting ? '<span class="tag">Fasting needed</span>' : '<span class="tag">No fasting</span>'}${pk.gender !== 'both' ? `<span class="tag">${pk.gender === 'male' ? 'Men only' : 'Women only'}</span>` : ''}</div>
+      ${tatRow(pk.tat)}
+      <ul class="pt">${pk.tests.map(x => `<li><b><span>${esc(x.name)}</span><span>${inr(x.price)}</span></b><small>${x.params.map(esc).join(' · ')}</small></li>`).join('')}</ul>
+      <button class="go" data-usepkg="${pk.id}" style="margin-top:14px">Open in Package finder</button>`;
+    return;
+  }
   if (!t) { d.innerHTML = `<p class="lbl">Test details</p><p class="what">Search a test to see its parameters</p><p class="sub">Try a short name like TFT, CBC or LFT, or a parameter like Ferritin.</p>`; return; }
   const inPk = DB.packages.filter(p => coverage(p, t).full).length;
   const hl = x => n && norm(x).includes(n) ? `<mark>${esc(x)}</mark>` : esc(x);
@@ -763,7 +793,7 @@ function renderQuick() {
   $('tquick').innerHTML = ['TFT', 'CBC', 'LFT', 'KFT', 'Lipid', 'HbA1c', 'Vitamin D', 'Iron'].map(q => `<button data-look="${esc(q)}">${esc(q)}</button>`).join('');
 }
 
-$('q').addEventListener('input', showSugg);
+$('q').addEventListener('input', () => { $('qclear').hidden = !$('q').value; showSugg(); });
 $('q').addEventListener('focus', showSugg);
 $('q').addEventListener('keydown', e => {
   const n = opts.length; if (!n) return;
@@ -788,7 +818,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rmpf]')) { pf = null; store.set('pf', null); render(); }
   const rm = e.target.closest('[data-rm]'); if (rm) { picked = picked.filter(id => String(id) !== rm.dataset.rm); store.set('picked', picked); render(); }
   const tb = e.target.closest('[data-tab]'); if (tb) tab(tb.dataset.tab);
-  const ts = e.target.closest('[data-tsel]'); if (ts) { tsel = [...DB.tests.keys()].find(k => String(k) === ts.dataset.tsel); lookup(); }
+  const ts = e.target.closest('[data-tsel]'); if (ts) { tsel = [...DB.tests.keys()].find(k => String(k) === ts.dataset.tsel); tpk = null; lookup(); }
+  const tp = e.target.closest('[data-tpk]'); if (tp) { tpk = DB.packages.find(p => String(p.id) === tp.dataset.tpk)?.id ?? null; tsel = null; lookup(); }
+  if (e.target.closest('[data-clearall]')) { picked = []; pf = null; store.set('picked', picked); store.set('pf', null); $('q').value = ''; render(); $('q').focus(); }
+  if (e.target.closest('#qclear')) { $('q').value = ''; $('sugg').classList.remove('open'); $('qclear').hidden = true; $('q').focus(); }
+  if (e.target.closest('#tclear')) { $('tq').value = ''; tsel = null; tpk = null; lookup(); $('tq').focus(); }
   const lk = e.target.closest('[data-look]'); if (lk) { $('tq').value = lk.dataset.look; lookup(); }
   const fd = e.target.closest('[data-find]'); if (fd) { const id = [...DB.tests.keys()].find(k => String(k) === fd.dataset.find); if (id != null) { picked = [id]; store.set('picked', picked); render(); tab('packages'); scrollTo(0, 0); } }
   const ad = e.target.closest('[data-add]'); if (ad) { const t = [...DB.tests.values()].find(t => String(t.id) === ad.dataset.add); if (t) pick(t.id); }
