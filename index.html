@@ -109,6 +109,9 @@ mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;bo
 .say{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#E8F1FF;border-left:4px solid #3B6FE0;font-size:14px;color:#1d2b4a}
 .say b{display:block;font-size:12px;letter-spacing:.02em;color:#2D56B3;margin-bottom:2px}.say p{margin:4px 0 0}
 .norep{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:#0E7A5A;background:#E5F7F1;border-radius:999px;padding:3px 10px}
+.err{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:9px 12px;border-radius:8px;background:light-dark(#fde2e1,#3d1413);border:1px solid light-dark(#d93025,#f28b82);color:var(--ink);font-size:14px;line-height:1.4}
+.err svg{width:18px;height:18px;flex:none;margin-top:1px;color:light-dark(#b3261e,#f28b82)}
+.err b{font-weight:700}
 .rep{margin:8px 0 0;font-size:13px;color:#8A3B00;background:#FFF1E0;border-left:4px solid #F26D00;border-radius:6px;padding:6px 10px}
 .grp{padding:8px 14px 4px;font-size:12px;font-weight:700;color:var(--mute);background:var(--panel);text-transform:none}
 .pkgopt b{color:var(--gdeep)}
@@ -507,8 +510,12 @@ function pick(id) {
   store.set('picked', picked); $('q').value = ''; $('sugg').classList.remove('open'); render();
 }
 
-// Business rule: a package with RBS (Random Glucose) also covers a request for FBS (Fasting Glucose).
-const SUBST = new Map([[norm('Fasting Glucose'), [norm('Random Glucose')]]]);
+// Business rules: a package with RBS (Random Glucose) also covers a request for FBS (Fasting Glucose),
+// and a package with FBS (Fasting Glucose, e.g. GTT) already covers RBS, so RBS must not be added on top.
+const SUBST = new Map([[norm('Fasting Glucose'), [norm('Random Glucose')]], [norm('Random Glucose'), [norm('Fasting Glucose')]]]);
+const SUB_LABEL = { [norm('Fasting Glucose')]: 'RBS', [norm('Random Glucose')]: 'FBS' };
+const subLabel = c => (c.sub || []).map(x => SUB_LABEL[norm(x)]).filter(Boolean)[0] || 'a matching parameter';
+const rbsBlocked = c => (c.sub || []).some(x => norm(x) === norm('Random Glucose'));
 const pHas = (set, n) => set.has(n) || (SUBST.get(n) || []).some(m => set.has(m));
 const subUsed = (p, t) => t.params.filter(x => { const n = norm(x); return !p.all.has(n) && pHas(p.all, n); });
 function coverage(p, t) {
@@ -562,7 +569,11 @@ const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + '
 // Plain sentence an agent can read out: which parameters the package already has, and what is added on top.
 function sayLines(r) {
   const p = r.p, out = [];
-  r.cov.filter(c => c.full && c.sub && c.sub.length).forEach(c => {
+  const errs = [];
+  r.cov.filter(c => c.full && rbsBlocked(c)).forEach(c => {
+    errs.push(`<p class="err">${WARN_ICON}<span><b>Don't add ${esc(c.t.name)} (RBS).</b> ${esc(p.name)} already has Fasting Blood Sugar (FBS), which covers blood glucose. Adding RBS repeats the glucose test.</span></p>`);
+  });
+  r.cov.filter(c => c.full && c.sub && c.sub.length && !rbsBlocked(c)).forEach(c => {
     out.push(`${esc(p.name)} already has <b style="display:inline;font-size:inherit;color:inherit">Random Blood Sugar (RBS)</b>${c.via ? ` in ${esc(c.via)}` : ''}, so ${esc(c.t.name)} is not added separately.`);
   });
   r.cov.filter(c => !c.full).forEach(c => {
@@ -574,7 +585,7 @@ function sayLines(r) {
     const via = p.tests.filter(pt => have.some(x => pt.pn.has(norm(x)))).map(pt => pt.name);
     out.push(`<b style="display:inline;font-size:inherit;color:inherit">${esc(andList(have))}</b> ${have.length > 1 ? 'are' : 'is'} already part of ${esc(p.name)}${via.length ? ` (in ${esc(andList(via))})` : ''}. So for ${esc(c.t.name)}, we add only ${esc(andList(adds))}, apart from ${esc(andList(have))}.`);
   });
-  return out.length ? `<div class="say"><b>Tell the customer</b>${out.map(x => `<p>${x}</p>`).join('')}</div>` : '';
+  return errs.join('') + (out.length ? `<div class="say"><b>Tell the customer</b>${out.map(x => `<p>${x}</p>`).join('')}</div>` : '');
 }
 const addLabel = n => n ? ` + ${n} add-on test${n > 1 ? 's' : ''}` : '';
 const repNote = r => r.rep.length ? `<p class="rep"><b>Repeats ${r.rep.length} parameter${r.rep.length > 1 ? 's' : ''}:</b> ${r.rep.map(esc).join(', ')}. No test in the catalogue covers the missing part without overlap.</p>` : '';
@@ -610,7 +621,7 @@ function renderBest(sel, indiv, rows) {
     b.innerHTML = `<p class="lbl">${pf.kind === 'one' ? 'Total with this package' : 'Best plan in ' + esc(pfLabel(pf))}</p><p class="big">${inr(c.plan)}</p>
       <p class="what">${esc(c.p.name)}${addLabel(add.length)}</p>
       <ul class="bill"><li><span>${esc(c.p.name)}</span><b>${inr(c.p.price)}</b></li>
-        ${inc.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${x.sub && x.sub.length ? 'covered by RBS in package' : 'included'}</span><b>₹0</b></li>`).join('')}
+        ${inc.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${x.sub && x.sub.length ? `covered by ${subLabel(x)} in package` : 'included'}</span><b>₹0</b></li>`).join('')}
         ${part.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${esc(andList(x.t.params.filter(y => pHas(c.p.all, norm(y)))))} already in package</span><b>₹0</b></li>`).join('')}
         ${add.map(a => `<li><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}</small></span><b>${inr(a.t.price)}</b></li>`).join('')}
         <li class="tot"><span>Total</span><b>${inr(c.plan)}</b></li></ul>
@@ -642,7 +653,7 @@ function card(r, sel, top, extra = '') {
   const { p } = r;
   const selNorm = new Set(sel.flatMap(t => [...t.pn].flatMap(n => [n, ...(SUBST.get(n) || [])])));
   const covHtml = sel.length ? `<div class="cov">${r.cov.map(c => `<div><span>${esc(c.t.name)}</span>${
-      c.full ? `<span class="ok">✓ Included${c.sub && c.sub.length ? ' (via RBS)' : ''}</span>` : c.hit ? `<span class="part">◐ ${esc(andList(c.t.params.filter(x => pHas(p.all, norm(x)))))} in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
+      c.full ? `<span class="ok">✓ Included${c.sub && c.sub.length ? ` (via ${subLabel(c)})` : ''}</span>` : c.hit ? `<span class="part">◐ ${esc(andList(c.t.params.filter(x => pHas(p.all, norm(x)))))} in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
     ${r.adds.length ? `<div class="adds">${r.adds.map(a => `<div><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}${tatText(a.t.tat) ? ' · TAT ' + esc(tatText(a.t.tat)) : ''}</small></span><b>${inr(a.t.price)}</b></div>`).join('')}</div>${noRep(r)}${repNote(r)}` : ''}${sayLines(r)}
     <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.adds.length && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}</p>` : '';
   const testsHtml = p.tests.map(t => {
