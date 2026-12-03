@@ -112,6 +112,8 @@ mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;bo
 .err{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:9px 12px;border-radius:8px;background:light-dark(#fde2e1,#3d1413);border:1px solid light-dark(#d93025,#f28b82);color:var(--ink);font-size:14px;line-height:1.4}
 .err svg{width:18px;height:18px;flex:none;margin-top:1px;color:light-dark(#b3261e,#f28b82)}
 .err b{font-weight:700}
+.chip.dup{background:light-dark(#fde2e1,#3d1413);color:light-dark(#b3261e,#f28b82);border:1px solid light-dark(#d93025,#f28b82)}
+.chip.dup button{color:light-dark(#b3261e,#f28b82)}
 .rep{margin:8px 0 0;font-size:13px;color:#8A3B00;background:#FFF1E0;border-left:4px solid #F26D00;border-radius:6px;padding:6px 10px}
 .grp{padding:8px 14px 4px;font-size:12px;font-weight:700;color:var(--mute);background:var(--panel);text-transform:none}
 .pkgopt b{color:var(--gdeep)}
@@ -565,6 +567,7 @@ function addonPlan(p, sel) {
   addonCache.set(key, res);
   return res;
 }
+const dupErr = dups => dups.map(d => `<p class="err">${WARN_ICON}<span><b>Don't add ${esc(d.t.name)}.</b> ${esc(d.by.name)} already has ${d.t.params.length > 3 ? `all ${d.t.params.length} of its parameters` : esc(andList(d.t.params))}, so adding it repeats ${d.t.params.length > 1 ? 'them' : 'it'}. It is left out of the total.</span></p>`).join('');
 const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // Plain sentence an agent can read out: which parameters the package already has, and what is added on top.
 function sayLines(r) {
@@ -593,7 +596,15 @@ const noRep = r => r.adds.length && !r.rep.length ? `<span class="norep">✓ No 
 
 function evaluate() {
   const sel = picked.map(id => DB.tests.get(id)).filter(Boolean);
-  const indiv = sel.reduce((s, t) => s + (t.price || 0), 0);
+  // A picked test whose parameters are all inside another picked test (e.g. ESR inside CBP) adds nothing:
+  // flag it and leave it out of the individual total. Of two tests with the same parameters, the first picked stays.
+  const dups = [];
+  sel.forEach((t, i) => {
+    const by = sel.find((s, j) => j !== i && !dups.some(d => d.t === s) && [...t.pn].every(n => pHas(s.pn, n))
+      && (![...s.pn].every(n => pHas(t.pn, n)) || j < i));
+    if (by) dups.push({ t, by });
+  });
+  const indiv = sel.filter(t => !dups.some(d => d.t === t)).reduce((s, t) => s + (t.price || 0), 0);
   const g = $('gender').value;
   const rows = DB.packages.filter(p => (!g || p.gender === 'both' || p.gender === g) && pfTest(p)).map(p => {
     const cov = sel.map(t => ({ t, ...coverage(p, t) }));
@@ -601,7 +612,7 @@ function evaluate() {
     const ap = addonPlan(p, sel);
     return { p, cov, full, part, adds: ap.adds, rep: ap.rep, plan: p.price + ap.cost, ptat: maxTat([p.tat, ...ap.adds.map(a => a.t.tat)]) };
   });
-  return { sel, indiv, rows };
+  return { sel, indiv, rows, dups };
 }
 
 const tatRow = (x, multi) => tatText(x) ? `<div class="tatrow">${CLOCK}<span>TAT <b>${esc(tatText(x))}</b>${multi ? '<br><small class="no">longest report in this plan</small>' : ''}</span></div>` : '';
@@ -679,13 +690,14 @@ function card(r, sel, top, extra = '') {
 
 function render() {
   if (!DB) return;
-  const { sel, indiv, rows } = evaluate();
+  const { sel, indiv, rows, dups } = evaluate();
   $('chips').innerHTML = (pf ? `<span class="chip pchip">${esc(pfLabel(pf))}<button data-rmpf="1" aria-label="Remove package filter">×</button></span>` : '')
-    + sel.map(t => `<span class="chip">${esc(t.name)} · ${inr(t.price)}<button data-rm="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join('')
+    + sel.map(t => `<span class="chip${dups.some(d => d.t === t) ? ' dup' : ''}">${esc(t.name)} · ${dups.some(d => d.t === t) ? 'already in ' + esc(dups.find(d => d.t === t).by.name) : inr(t.price)}<button data-rm="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join('')
     + (sel.length || pf ? `<button class="clearall" data-clearall>Clear all</button>` : '');
   $('qclear').hidden = !$('q').value;
   $('quickWrap').style.display = sel.length || pf ? 'none' : '';
   renderBest(sel, indiv, rows);
+  if (dups.length) { const w = $('best').querySelector('.what'); if (w) w.insertAdjacentHTML('afterend', dupErr(dups)); }
   const showPart = $('partial').checked;
   let list = sel.length && !pf ? rows.filter(r => r.full > 0 || (showPart && r.part > 0)) : rows;
   const s = $('sort').value;
