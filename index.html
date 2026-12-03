@@ -103,6 +103,11 @@ mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;bo
 .warn svg{width:18px;height:18px;flex:none;margin-top:1px;color:light-dark(#9a6b00,#ffcf4d)}
 .warn b{font-weight:700}
 .alt{margin:10px 0 0;font-size:15px}
+.adds{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:14px}
+.adds div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.adds div b{white-space:nowrap}
+.adds small,.bill small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.norep{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:#0E7A5A;background:#E5F7F1;border-radius:999px;padding:3px 10px}
+.rep{margin:8px 0 0;font-size:13px;color:#8A3B00;background:#FFF1E0;border-left:4px solid #F26D00;border-radius:6px;padding:6px 10px}
 .grp{padding:8px 14px 4px;font-size:12px;font-weight:700;color:var(--mute);background:var(--panel);text-transform:none}
 .pkgopt b{color:var(--gdeep)}
 .chip.pchip{background:#12A37D;border-color:#12A37D;color:#fff}.chip.pchip button{color:#fff}
@@ -384,15 +389,15 @@ const maxTat = list => { const hs = list.map(x => x.h).filter(h => h != null); r
 function build(raw, src) {
   const tests = new Map(), lg = raw.logisticTat ?? 3;
   const tatOf = x => ({ h: x.labTat != null ? x.labTat + lg : null, s: x.labTatString || '' });
-  const addTest = t => {
+  const addTest = (t, sa) => {
     const id = t.orangeTestId ?? t.id;
     if (id == null || tests.has(id)) return;
     const params = [...new Set(paramsOf(t).map(s => s.trim()))];
     tests.set(id, { id, name: (t.testName || '').trim(), alias: t.testAlias || [], params,
       pn: new Set(params.map(norm)), price: t.consumerPrice, strike: t.strikeOffPrice,
-      fasting: !!t.isFastingRequired, tat: tatOf(t), sample: t.collectableSample || [], nParams: params.length });
+      fasting: !!t.isFastingRequired, tat: tatOf(t), sample: t.collectableSample || [], nParams: params.length, sa: !!sa });
   };
-  (raw.tests || []).forEach(addTest);
+  (raw.tests || []).forEach(t => addTest(t, true));
   const packages = (raw.packages || []).map(p => {
     (p.testsMetadata || []).forEach(addTest);
     const tl = (p.testsMetadata || []).map(t => tests.get(t.orangeTestId ?? t.id)).filter(Boolean);
@@ -419,7 +424,7 @@ async function load(city) {
     try { raw = await (await fetch(`data/${city}.json`)).json(); }
     catch { $('status').textContent = 'Could not load data for this city. Check your connection and reload.'; return; }
   }
-  DB = build(raw, src);
+  DB = build(raw, src); addonCache.clear();
   picked = picked.filter(id => DB.tests.has(id));
   const when = src === 'live' ? 'Live prices' : `Snapshot from ${new Date(DB.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} (live API not reachable from this page)`;
   $('status').textContent = `${when} · ${DB.packages.length} packages · ${DB.tests.size} tests`;
@@ -510,6 +515,47 @@ function coverage(p, t) {
   return { full: false, hit: hit.length, of: t.params.length };
 }
 
+// Add-ons for a package: cover only the parameters the package lacks, with no parameter repeated
+// (not with the package, not between add-ons). Exact cover at the lowest price; falls back to
+// the original tests and lists the repeats when the catalogue has no overlap-free option.
+const addonCache = new Map();
+function addonPlan(p, sel) {
+  const need = new Set();
+  sel.forEach(t => t.pn.forEach(n => { if (!p.all.has(n)) need.add(n); }));
+  if (!need.size) return { adds: [], cost: 0, rep: [] };
+  const key = p.id + '|' + [...need].sort().join('~');
+  if (addonCache.has(key)) return addonCache.get(key);
+  const cands = [...DB.tests.values()].filter(t => t.sa && t.price > 0 && t.pn.size && [...t.pn].every(n => need.has(n)));
+  const byP = new Map([...need].map(n => [n, cands.filter(t => t.pn.has(n)).sort((a, b) => a.price - b.price)]));
+  let best = null, bestCost = Infinity, nodes = 0;
+  const dfs = (left, chosen, cost) => {
+    if (cost >= bestCost || ++nodes > 40000) return;
+    if (!left.size) { best = chosen.slice(); bestCost = cost; return; }
+    let opts = null;
+    for (const n of left) { const o = byP.get(n); if (!o.length) return; if (!opts || o.length < opts.length) opts = o; }
+    for (const t of opts) {
+      if ([...t.pn].some(n => !left.has(n))) continue;
+      const nl = new Set(left); t.pn.forEach(n => nl.delete(n));
+      chosen.push(t); dfs(nl, chosen, cost + t.price); chosen.pop();
+    }
+  };
+  dfs(need, [], 0);
+  let res;
+  if (best) res = { adds: best, cost: bestCost, rep: [] };
+  else {
+    const adds = sel.filter(t => [...t.pn].some(n => need.has(n)));
+    const seen = new Set(p.all), rep = [];
+    adds.forEach(t => t.params.forEach(x => { const n = norm(x); if (seen.has(n)) rep.push(x); else seen.add(n); }));
+    res = { adds, cost: adds.reduce((s, t) => s + (t.price || 0), 0), rep: [...new Set(rep)] };
+  }
+  res.adds = res.adds.map(t => ({ t, covers: t.params.filter(x => need.has(norm(x))) }));
+  addonCache.set(key, res);
+  return res;
+}
+const addLabel = n => n ? ` + ${n} add-on test${n > 1 ? 's' : ''}` : '';
+const repNote = r => r.rep.length ? `<p class="rep"><b>Repeats ${r.rep.length} parameter${r.rep.length > 1 ? 's' : ''}:</b> ${r.rep.map(esc).join(', ')}. No test in the catalogue covers the missing part without overlap.</p>` : '';
+const noRep = r => r.adds.length && !r.rep.length ? `<span class="norep">✓ No parameter repeated</span>` : '';
+
 function evaluate() {
   const sel = picked.map(id => DB.tests.get(id)).filter(Boolean);
   const indiv = sel.reduce((s, t) => s + (t.price || 0), 0);
@@ -517,8 +563,8 @@ function evaluate() {
   const rows = DB.packages.filter(p => (!g || p.gender === 'both' || p.gender === g) && pfTest(p)).map(p => {
     const cov = sel.map(t => ({ t, ...coverage(p, t) }));
     const full = cov.filter(c => c.full).length, part = cov.filter(c => !c.full && c.hit).length;
-    const addons = cov.filter(c => !c.full).reduce((s, c) => s + (c.t.price || 0), 0);
-    return { p, cov, full, part, plan: p.price + addons, ptat: maxTat([p.tat, ...cov.filter(c => !c.full).map(c => c.t.tat)]) };
+    const ap = addonPlan(p, sel);
+    return { p, cov, full, part, adds: ap.adds, rep: ap.rep, plan: p.price + ap.cost, ptat: maxTat([p.tat, ...ap.adds.map(a => a.t.tat)]) };
   });
   return { sel, indiv, rows };
 }
@@ -527,7 +573,7 @@ const tatRow = (x, multi) => tatText(x) ? `<div class="tatrow">${CLOCK}<span>TAT
 function adultAlt(rows, indiv, sel) {
   const a = rows.filter(r => r.full > 0 && !isKids(r.p)).sort((x, y) => x.plan - y.plan || y.p.nParams - x.p.nParams)[0];
   if (!a || a.plan >= indiv) return `<p class="alt">For an adult: book the test${sel.length > 1 ? 's' : ''} individually — <b>${inr(indiv)}</b>${tatText(maxTat(sel.map(t => t.tat))) ? ' · TAT ' + esc(tatText(maxTat(sel.map(t => t.tat)))) : ''}</p>`;
-  const n = a.cov.filter(c => !c.full).length;
+  const n = a.adds.length;
   return `<p class="alt">For an adult: <b>${esc(a.p.name)}</b>${n ? ` + ${n} add-on${n > 1 ? 's' : ''}` : ''} — <b>${inr(a.plan)}</b>${tatText(a.ptat) ? ' · TAT ' + esc(tatText(a.ptat)) : ''}</p>`;
 }
 function renderBest(sel, indiv, rows) {
@@ -535,14 +581,16 @@ function renderBest(sel, indiv, rows) {
   if (!sel.length) { b.innerHTML = `<p class="lbl">Best plan${pf ? ' · ' + esc(pfLabel(pf)) : ''}</p><p class="what">Add a test to start</p><p class="sub">You'll see every package that contains it, plus the cheapest way to cover all the tests you add.</p>`; return; }
   if (pf && rows.length) {
     const c = [...rows].sort((a, b) => a.plan - b.plan || b.full - a.full || b.p.nParams - a.p.nParams)[0];
-    const inc = c.cov.filter(x => x.full), add = c.cov.filter(x => !x.full);
+    const inc = c.cov.filter(x => x.full), part = c.cov.filter(x => !x.full && x.hit), add = c.adds;
     const diff = c.plan - indiv;
     b.innerHTML = `<p class="lbl">${pf.kind === 'one' ? 'Total with this package' : 'Best plan in ' + esc(pfLabel(pf))}</p><p class="big">${inr(c.plan)}</p>
-      <p class="what">${esc(c.p.name)}${add.length ? ' + ' + add.length + ' add-on test' + (add.length > 1 ? 's' : '') : ''}</p>
+      <p class="what">${esc(c.p.name)}${addLabel(add.length)}</p>
       <ul class="bill"><li><span>${esc(c.p.name)}</span><b>${inr(c.p.price)}</b></li>
         ${inc.map(x => `<li class="inc"><span>${esc(x.t.name)} — included</span><b>₹0</b></li>`).join('')}
-        ${add.map(x => `<li><span>Add ${esc(x.t.name)}</span><b>${inr(x.t.price)}</b></li>`).join('')}
+        ${part.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${x.hit} of ${x.of} parameters included</span><b>₹0</b></li>`).join('')}
+        ${add.map(a => `<li><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}</small></span><b>${inr(a.t.price)}</b></li>`).join('')}
         <li class="tot"><span>Total</span><b>${inr(c.plan)}</b></li></ul>
+      ${noRep(c)}${repNote(c)}
       ${tatRow(c.ptat, add.length > 0)}
       <p class="sub">${diff > 0 ? `Booking only the test${sel.length > 1 ? 's' : ''} would cost ${inr(indiv)} — ${inr(diff)} less, but without the package's ${c.p.nParams} parameters.` : `Saves ${inr(-diff)} vs ${inr(indiv)} for the test${sel.length > 1 ? 's' : ''} alone, and gives ${c.p.nParams} parameters.`}</p>
       ${isKids(c.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
@@ -556,12 +604,13 @@ function renderBest(sel, indiv, rows) {
       <p class="sub">${cand ? `Cheapest package route costs ${inr(cand.plan)} (${esc(cand.p.name)}${isKids(cand.p) ? ', kids only' : ''}), but it gives ${cand.p.nParams} parameters vs ${sel.reduce((s, t) => s + t.nParams, 0)}.` : 'No package contains these tests.'}</p>`;
     return;
   }
-  const add = cand.cov.filter(c => !c.full);
+  const add = cand.adds;
   b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(cand.plan)}</p>
-    <p class="what">${esc(cand.p.name)}${add.length ? ' + ' + add.length + ' add-on test' + (add.length > 1 ? 's' : '') : ''}</p>
+    <p class="what">${esc(cand.p.name)}${addLabel(add.length)}</p>
     ${tatRow(cand.ptat, add.length > 0)}
     <p><span class="save">Saves ${inr(indiv - cand.plan)}</span> vs ${inr(indiv)} booked individually, and gives ${cand.p.nParams} parameters.</p>
-    ${add.length ? `<ul>${add.map(c => `<li>Add ${esc(c.t.name)} — ${inr(c.t.price)}</li>`).join('')}</ul>` : ''}
+    ${add.length ? `<ul>${add.map(a => `<li>Add ${esc(a.t.name)} — ${inr(a.t.price)} <small>(for ${a.covers.map(esc).join(', ')})</small></li>`).join('')}</ul>` : ''}
+    ${noRep(cand)}${repNote(cand)}
     ${isKids(cand.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
 }
 
@@ -569,8 +618,9 @@ function card(r, sel, top, extra = '') {
   const { p } = r;
   const selNorm = new Set(sel.flatMap(t => [...t.pn]));
   const covHtml = sel.length ? `<div class="cov">${r.cov.map(c => `<div><span>${esc(c.t.name)}</span>${
-      c.full ? `<span class="ok">✓ Included</span>` : c.hit ? `<span class="part">◐ ${c.hit}/${c.of} parameters · add ${inr(c.t.price)}${tatText(c.t.tat) ? ' · TAT ' + esc(tatText(c.t.tat)) : ''}</span>` : `<span class="no">✗ Not included · add ${inr(c.t.price)}${tatText(c.t.tat) ? ' · TAT ' + esc(tatText(c.t.tat)) : ''}</span>`}</div>`).join('')}</div>
-    <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.cov.some(c => !c.full) && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}</p>` : '';
+      c.full ? `<span class="ok">✓ Included</span>` : c.hit ? `<span class="part">◐ ${c.hit} of ${c.of} parameters in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
+    ${r.adds.length ? `<div class="adds">${r.adds.map(a => `<div><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}${tatText(a.t.tat) ? ' · TAT ' + esc(tatText(a.t.tat)) : ''}</small></span><b>${inr(a.t.price)}</b></div>`).join('')}</div>${noRep(r)}${repNote(r)}` : ''}
+    <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.adds.length && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}</p>` : '';
   const testsHtml = p.tests.map(t => {
     const hit = sel.some(s => s.id === t.id) || t.params.some(x => selNorm.has(norm(x)));
     return `<div class="t${hit ? ' hit' : ''}"><b>${esc(t.name)}</b> <span class="tag">${t.params.length} param${t.params.length == 1 ? '' : 's'}</span> ${tatTag(t.tat)}
