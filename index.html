@@ -507,12 +507,16 @@ function pick(id) {
   store.set('picked', picked); $('q').value = ''; $('sugg').classList.remove('open'); render();
 }
 
+// Business rule: a package with RBS (Random Glucose) also covers a request for FBS (Fasting Glucose).
+const SUBST = new Map([[norm('Fasting Glucose'), [norm('Random Glucose')]]]);
+const pHas = (set, n) => set.has(n) || (SUBST.get(n) || []).some(m => set.has(m));
+const subUsed = (p, t) => t.params.filter(x => { const n = norm(x); return !p.all.has(n) && pHas(p.all, n); });
 function coverage(p, t) {
   if (p.ids.has(t.id)) return { full: true, via: t.name };
-  const hit = t.params.filter(x => p.all.has(norm(x)));
+  const hit = t.params.filter(x => pHas(p.all, norm(x)));
   if (hit.length === t.params.length && hit.length) {
-    const via = p.tests.find(pt => t.params.every(x => pt.pn.has(norm(x))));
-    return { full: true, via: via ? via.name : 'parameters spread across the package' };
+    const via = p.tests.find(pt => t.params.every(x => pHas(pt.pn, norm(x))));
+    return { full: true, via: via ? via.name : 'parameters spread across the package', sub: subUsed(p, t) };
   }
   return { full: false, hit: hit.length, of: t.params.length };
 }
@@ -523,7 +527,7 @@ function coverage(p, t) {
 const addonCache = new Map();
 function addonPlan(p, sel) {
   const need = new Set();
-  sel.forEach(t => t.pn.forEach(n => { if (!p.all.has(n)) need.add(n); }));
+  sel.forEach(t => t.pn.forEach(n => { if (!pHas(p.all, n)) need.add(n); }));
   if (!need.size) return { adds: [], cost: 0, rep: [] };
   const key = p.id + '|' + [...need].sort().join('~');
   if (addonCache.has(key)) return addonCache.get(key);
@@ -558,9 +562,12 @@ const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + '
 // Plain sentence an agent can read out: which parameters the package already has, and what is added on top.
 function sayLines(r) {
   const p = r.p, out = [];
+  r.cov.filter(c => c.full && c.sub && c.sub.length).forEach(c => {
+    out.push(`${esc(p.name)} already has <b style="display:inline;font-size:inherit;color:inherit">Random Blood Sugar (RBS)</b>${c.via ? ` in ${esc(c.via)}` : ''}, so ${esc(c.t.name)} is not added separately.`);
+  });
   r.cov.filter(c => !c.full).forEach(c => {
-    const have = c.t.params.filter(x => p.all.has(norm(x)));
-    const miss = new Set(c.t.params.filter(x => !p.all.has(norm(x))).map(norm));
+    const have = c.t.params.filter(x => pHas(p.all, norm(x)));
+    const miss = new Set(c.t.params.filter(x => !pHas(p.all, norm(x))).map(norm));
     const adds = r.adds.filter(a => a.t.pn && [...a.t.pn].some(n => miss.has(n))).map(a => a.t.name);
     if (!adds.length) return;
     if (!have.length) { out.push(`${esc(c.t.name)} is not in ${esc(p.name)}, so we add ${esc(andList(adds))}.`); return; }
@@ -603,8 +610,8 @@ function renderBest(sel, indiv, rows) {
     b.innerHTML = `<p class="lbl">${pf.kind === 'one' ? 'Total with this package' : 'Best plan in ' + esc(pfLabel(pf))}</p><p class="big">${inr(c.plan)}</p>
       <p class="what">${esc(c.p.name)}${addLabel(add.length)}</p>
       <ul class="bill"><li><span>${esc(c.p.name)}</span><b>${inr(c.p.price)}</b></li>
-        ${inc.map(x => `<li class="inc"><span>${esc(x.t.name)} — included</span><b>₹0</b></li>`).join('')}
-        ${part.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${esc(andList(x.t.params.filter(y => c.p.all.has(norm(y)))))} already in package</span><b>₹0</b></li>`).join('')}
+        ${inc.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${x.sub && x.sub.length ? 'covered by RBS in package' : 'included'}</span><b>₹0</b></li>`).join('')}
+        ${part.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${esc(andList(x.t.params.filter(y => pHas(c.p.all, norm(y)))))} already in package</span><b>₹0</b></li>`).join('')}
         ${add.map(a => `<li><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}</small></span><b>${inr(a.t.price)}</b></li>`).join('')}
         <li class="tot"><span>Total</span><b>${inr(c.plan)}</b></li></ul>
       ${sayLines(c)}${noRep(c)}${repNote(c)}
@@ -633,10 +640,10 @@ function renderBest(sel, indiv, rows) {
 
 function card(r, sel, top, extra = '') {
   const { p } = r;
-  const selNorm = new Set(sel.flatMap(t => [...t.pn]));
+  const selNorm = new Set(sel.flatMap(t => [...t.pn].flatMap(n => [n, ...(SUBST.get(n) || [])])));
   const covHtml = sel.length ? `<div class="cov">${r.cov.map(c => `<div><span>${esc(c.t.name)}</span>${
-      c.full ? `<span class="ok">✓ Included</span>` : c.hit ? `<span class="part">◐ ${esc(andList(c.t.params.filter(x => p.all.has(norm(x)))))} in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
-    ${r.adds.length ? `<div class="adds">${r.adds.map(a => `<div><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}${tatText(a.t.tat) ? ' · TAT ' + esc(tatText(a.t.tat)) : ''}</small></span><b>${inr(a.t.price)}</b></div>`).join('')}</div>${sayLines(r)}${noRep(r)}${repNote(r)}` : ''}
+      c.full ? `<span class="ok">✓ Included${c.sub && c.sub.length ? ' (via RBS)' : ''}</span>` : c.hit ? `<span class="part">◐ ${esc(andList(c.t.params.filter(x => pHas(p.all, norm(x)))))} in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
+    ${r.adds.length ? `<div class="adds">${r.adds.map(a => `<div><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}${tatText(a.t.tat) ? ' · TAT ' + esc(tatText(a.t.tat)) : ''}</small></span><b>${inr(a.t.price)}</b></div>`).join('')}</div>${noRep(r)}${repNote(r)}` : ''}${sayLines(r)}
     <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.adds.length && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}</p>` : '';
   const testsHtml = p.tests.map(t => {
     const hit = sel.some(s => s.id === t.id) || t.params.some(x => selNorm.has(norm(x)));
