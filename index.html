@@ -106,6 +106,8 @@ mark{background:var(--or-soft);color:var(--ink);font-weight:600;padding:0 2px;bo
 .adds{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:14px}
 .adds div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.adds div b{white-space:nowrap}
 .adds small,.bill small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.say{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#E8F1FF;border-left:4px solid #3B6FE0;font-size:14px;color:#1d2b4a}
+.say b{display:block;font-size:12px;letter-spacing:.02em;color:#2D56B3;margin-bottom:2px}.say p{margin:4px 0 0}
 .norep{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:#0E7A5A;background:#E5F7F1;border-radius:999px;padding:3px 10px}
 .rep{margin:8px 0 0;font-size:13px;color:#8A3B00;background:#FFF1E0;border-left:4px solid #F26D00;border-radius:6px;padding:6px 10px}
 .grp{padding:8px 14px 4px;font-size:12px;font-weight:700;color:var(--mute);background:var(--panel);text-transform:none}
@@ -552,6 +554,21 @@ function addonPlan(p, sel) {
   addonCache.set(key, res);
   return res;
 }
+const andList = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+// Plain sentence an agent can read out: which parameters the package already has, and what is added on top.
+function sayLines(r) {
+  const p = r.p, out = [];
+  r.cov.filter(c => !c.full).forEach(c => {
+    const have = c.t.params.filter(x => p.all.has(norm(x)));
+    const miss = new Set(c.t.params.filter(x => !p.all.has(norm(x))).map(norm));
+    const adds = r.adds.filter(a => a.t.pn && [...a.t.pn].some(n => miss.has(n))).map(a => a.t.name);
+    if (!adds.length) return;
+    if (!have.length) { out.push(`${esc(c.t.name)} is not in ${esc(p.name)}, so we add ${esc(andList(adds))}.`); return; }
+    const via = p.tests.filter(pt => have.some(x => pt.pn.has(norm(x)))).map(pt => pt.name);
+    out.push(`<b style="display:inline;font-size:inherit;color:inherit">${esc(andList(have))}</b> ${have.length > 1 ? 'are' : 'is'} already part of ${esc(p.name)}${via.length ? ` (in ${esc(andList(via))})` : ''}. So for ${esc(c.t.name)}, we add only ${esc(andList(adds))}, apart from ${esc(andList(have))}.`);
+  });
+  return out.length ? `<div class="say"><b>Tell the customer</b>${out.map(x => `<p>${x}</p>`).join('')}</div>` : '';
+}
 const addLabel = n => n ? ` + ${n} add-on test${n > 1 ? 's' : ''}` : '';
 const repNote = r => r.rep.length ? `<p class="rep"><b>Repeats ${r.rep.length} parameter${r.rep.length > 1 ? 's' : ''}:</b> ${r.rep.map(esc).join(', ')}. No test in the catalogue covers the missing part without overlap.</p>` : '';
 const noRep = r => r.adds.length && !r.rep.length ? `<span class="norep">✓ No parameter repeated</span>` : '';
@@ -587,10 +604,10 @@ function renderBest(sel, indiv, rows) {
       <p class="what">${esc(c.p.name)}${addLabel(add.length)}</p>
       <ul class="bill"><li><span>${esc(c.p.name)}</span><b>${inr(c.p.price)}</b></li>
         ${inc.map(x => `<li class="inc"><span>${esc(x.t.name)} — included</span><b>₹0</b></li>`).join('')}
-        ${part.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${x.hit} of ${x.of} parameters included</span><b>₹0</b></li>`).join('')}
+        ${part.map(x => `<li class="inc"><span>${esc(x.t.name)} — ${esc(andList(x.t.params.filter(y => c.p.all.has(norm(y)))))} already in package</span><b>₹0</b></li>`).join('')}
         ${add.map(a => `<li><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}</small></span><b>${inr(a.t.price)}</b></li>`).join('')}
         <li class="tot"><span>Total</span><b>${inr(c.plan)}</b></li></ul>
-      ${noRep(c)}${repNote(c)}
+      ${sayLines(c)}${noRep(c)}${repNote(c)}
       ${tatRow(c.ptat, add.length > 0)}
       <p class="sub">${diff > 0 ? `Booking only the test${sel.length > 1 ? 's' : ''} would cost ${inr(indiv)} — ${inr(diff)} less, but without the package's ${c.p.nParams} parameters.` : `Saves ${inr(-diff)} vs ${inr(indiv)} for the test${sel.length > 1 ? 's' : ''} alone, and gives ${c.p.nParams} parameters.`}</p>
       ${isKids(c.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
@@ -610,7 +627,7 @@ function renderBest(sel, indiv, rows) {
     ${tatRow(cand.ptat, add.length > 0)}
     <p><span class="save">Saves ${inr(indiv - cand.plan)}</span> vs ${inr(indiv)} booked individually, and gives ${cand.p.nParams} parameters.</p>
     ${add.length ? `<ul>${add.map(a => `<li>Add ${esc(a.t.name)} — ${inr(a.t.price)} <small>(for ${a.covers.map(esc).join(', ')})</small></li>`).join('')}</ul>` : ''}
-    ${noRep(cand)}${repNote(cand)}
+    ${sayLines(cand)}${noRep(cand)}${repNote(cand)}
     ${isKids(cand.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
 }
 
@@ -618,8 +635,8 @@ function card(r, sel, top, extra = '') {
   const { p } = r;
   const selNorm = new Set(sel.flatMap(t => [...t.pn]));
   const covHtml = sel.length ? `<div class="cov">${r.cov.map(c => `<div><span>${esc(c.t.name)}</span>${
-      c.full ? `<span class="ok">✓ Included</span>` : c.hit ? `<span class="part">◐ ${c.hit} of ${c.of} parameters in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
-    ${r.adds.length ? `<div class="adds">${r.adds.map(a => `<div><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}${tatText(a.t.tat) ? ' · TAT ' + esc(tatText(a.t.tat)) : ''}</small></span><b>${inr(a.t.price)}</b></div>`).join('')}</div>${noRep(r)}${repNote(r)}` : ''}
+      c.full ? `<span class="ok">✓ Included</span>` : c.hit ? `<span class="part">◐ ${esc(andList(c.t.params.filter(x => p.all.has(norm(x)))))} in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
+    ${r.adds.length ? `<div class="adds">${r.adds.map(a => `<div><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}${tatText(a.t.tat) ? ' · TAT ' + esc(tatText(a.t.tat)) : ''}</small></span><b>${inr(a.t.price)}</b></div>`).join('')}</div>${sayLines(r)}${noRep(r)}${repNote(r)}` : ''}
     <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.adds.length && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}</p>` : '';
   const testsHtml = p.tests.map(t => {
     const hit = sel.some(s => s.id === t.id) || t.params.some(x => selNorm.has(norm(x)));
