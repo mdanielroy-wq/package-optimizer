@@ -278,6 +278,9 @@ body{background:light-dark(linear-gradient(180deg,#FFDDBA 0,#FFEBD7 520px,#FFF3E
 @media(prefers-reduced-motion:no-preference){.hero .tube{animation:bob 3.6s ease-in-out infinite}.hero .tube:nth-of-type(2){animation-delay:.45s}.hero .tube:nth-of-type(3){animation-delay:.9s}.hero .tube:nth-of-type(4){animation-delay:1.35s}@keyframes bob{50%{transform:translateY(-7px)}}}
 @media(max-width:820px){.hero header{grid-template-columns:1fr;grid-template-areas:"city" "text"}.hero label.city{justify-self:start}.hero .art{display:none}}
 @media(max-width:600px){.hero{background:radial-gradient(circle at 85% 10%,#FFC56E 0,rgba(255,197,110,0) 45%),linear-gradient(140deg,#F7941D 0%,#FF7A2F 60%,#F25C2A 100%)}.hband{padding-bottom:28px}}
+.tag.fast{background:#FFF1E0;color:#8A3B00;font-weight:700;box-shadow:inset 0 0 0 1px #F7B267}
+.fastrow{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#FFF1E0;color:#5a2600;font-size:14px;border-left:4px solid #F26D00}
+.fastrow svg{flex:none}.fastrow b{color:#5a2600}
 </style>
 </head>
 <body>
@@ -653,6 +656,11 @@ function adultAlt(rows, indiv, sel) {
   const n = a.adds.length;
   return `<p class="alt">For an adult: <b>${esc(a.p.name)}</b>${n ? ` + ${n} add-on${n > 1 ? 's' : ''}` : ''} — <b>${inr(a.plan)}</b>${tatText(a.ptat) ? ' · TAT ' + esc(tatText(a.ptat)) : ''}</p>`;
 }
+// Fasting rule shared everywhere: 10–12 hours before the sample.
+const FAST_TIME = '10–12 hrs';
+const fastTag = b => b ? `<span class="tag fast">Fasting ${FAST_TIME}</span>` : '<span class="tag">No fasting</span>';
+const fastRow = b => b ? `<div class="fastrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F26D00" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>Fasting needed: 10–12 hours</b> before giving the sample.</span></div>` : '';
+const planFast = r => !!(r.p.fasting || r.adds.some(a => a.t.fasting));
 function renderBest(sel, indiv, rows) {
   const b = $('best');
   if (!sel.length) { b.innerHTML = `<p class="lbl">Best plan${pf ? ' · ' + esc(pfLabel(pf)) : ''}</p><p class="what">Add a test to start</p><p class="sub">You'll see every package that contains it, plus the cheapest way to cover all the tests you add.</p>`; return; }
@@ -668,7 +676,7 @@ function renderBest(sel, indiv, rows) {
         ${add.map(a => `<li><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}</small></span><b>${inr(a.t.price)}</b></li>`).join('')}
         <li class="tot"><span>Total</span><b>${inr(c.plan)}</b></li></ul>
       ${sayLines(c)}${noRep(c)}${repNote(c)}
-      ${tatRow(c.ptat, add.length > 0)}
+      ${fastRow(planFast(c))}${tatRow(c.ptat, add.length > 0)}
       <p class="sub">${diff > 0 ? `Booking only the test${sel.length > 1 ? 's' : ''} would cost ${inr(indiv)} — ${inr(diff)} less, but without the package's ${c.p.nParams} parameters.` : `Saves ${inr(-diff)} vs ${inr(indiv)} for the test${sel.length > 1 ? 's' : ''} alone, and gives ${c.p.nParams} parameters.`}</p>
       ${isKids(c.p) ? kidsWarn() + adultAlt(rows, indiv, sel) : ''}`;
     return;
@@ -677,14 +685,14 @@ function renderBest(sel, indiv, rows) {
   if (!cand || cand.plan >= indiv) {
     b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(indiv)}</p>
       <p class="what">Book the test${sel.length > 1 ? 's' : ''} individually</p>
-      ${tatRow(maxTat(sel.map(t => t.tat)), sel.length > 1)}
+      ${fastRow(sel.some(t => t.fasting))}${tatRow(maxTat(sel.map(t => t.tat)), sel.length > 1)}
       <p class="sub">${cand ? `Cheapest package route costs ${inr(cand.plan)} (${esc(cand.p.name)}${isKids(cand.p) ? ', kids only' : ''}), but it gives ${cand.p.nParams} parameters vs ${sel.reduce((s, t) => s + t.nParams, 0)}.` : 'No package contains these tests.'}</p>`;
     return;
   }
   const add = cand.adds;
   b.innerHTML = `<p class="lbl">Best plan for ${sel.length} test${sel.length > 1 ? 's' : ''}</p><p class="big">${inr(cand.plan)}</p>
     <p class="what">${esc(cand.p.name)}${addLabel(add.length)}</p>
-    ${tatRow(cand.ptat, add.length > 0)}
+    ${fastRow(planFast(cand))}${tatRow(cand.ptat, add.length > 0)}
     <p><span class="save">Saves ${inr(indiv - cand.plan)}</span> vs ${inr(indiv)} booked individually, and gives ${cand.p.nParams} parameters.</p>
     ${add.length ? `<ul>${add.map(a => `<li>Add ${esc(a.t.name)} — ${inr(a.t.price)} <small>(for ${a.covers.map(esc).join(', ')})</small></li>`).join('')}</ul>` : ''}
     ${sayLines(cand)}${noRep(cand)}${repNote(cand)}
@@ -697,7 +705,7 @@ function card(r, sel, top, extra = '') {
   const covHtml = sel.length ? `<div class="cov">${r.cov.map(c => `<div><span>${esc(c.t.name)}</span>${
       c.full ? `<span class="ok">✓ Included${c.sub && c.sub.length ? ` (via ${subLabel(c)})` : ''}</span>` : c.hit ? `<span class="part">◐ ${esc(andList(c.t.params.filter(x => pHas(p.all, norm(x)))))} in package</span>` : `<span class="no">✗ Not in package</span>`}</div>`).join('')}</div>
     ${r.adds.length ? `<div class="adds">${r.adds.map(a => `<div><span>Add ${esc(a.t.name)}<small>for ${a.covers.map(esc).join(', ')}${tatText(a.t.tat) ? ' · TAT ' + esc(tatText(a.t.tat)) : ''}</small></span><b>${inr(a.t.price)}</b></div>`).join('')}</div>${noRep(r)}${repNote(r)}` : ''}${sayLines(r)}
-    <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.adds.length && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}</p>` : '';
+    <p class="plan">Total for your tests with this package: <b>${inr(r.plan)}</b>${r.adds.length && tatText(r.ptat) ? ` · TAT with add-ons: <b>${esc(tatText(r.ptat))}</b>` : ''}${planFast(r) && !p.fasting ? ` · <b>Add-on needs fasting ${FAST_TIME}</b>` : ''}</p>` : '';
   const testsHtml = p.tests.map(t => {
     const hit = sel.some(s => s.id === t.id) || t.params.some(x => selNorm.has(norm(x)));
     return `<div class="t${hit ? ' hit' : ''}"><b>${esc(t.name)}</b> <span class="tag">${t.params.length} param${t.params.length == 1 ? '' : 's'}</span> ${tatTag(t.tat)}
@@ -707,7 +715,7 @@ function card(r, sel, top, extra = '') {
     <div class="row"><div><h3>${esc(p.name)}</h3>
       <div class="tags">${top ? '<span class="tag g">Cheapest package</span>' : ''}${tatTag(p.tat)}<span class="tag tg">${p.tests.length} tests</span><span class="tag to">${p.nParams} parameters</span>
       <span class="tag">${inr(Math.round(p.price / Math.max(p.nParams, 1)))} per parameter</span>
-      ${p.fasting ? '<span class="tag">Fasting needed</span>' : '<span class="tag">No fasting</span>'}
+      ${fastTag(p.fasting)}
       ${/antenatal|pregnan/i.test(p.name) ? '<span class="tag">Pregnancy</span>' : ''}
       ${p.gender !== 'both' ? `<span class="tag">${esc(p.gender[0].toUpperCase() + p.gender.slice(1))} only</span>` : ''}
 </div></div>
@@ -770,8 +778,8 @@ function detail(n) {
     d.innerHTML = `<p class="lbl">Package · ${pk.tests.length} test${pk.tests.length == 1 ? '' : 's'} · ${pk.nParams} parameters</p>
       <p class="what" style="font-size:22px;margin:4px 0 0">${esc(pk.name)}</p>
       <p class="big">${inr(pk.price)}${pk.mrp > pk.price ? `<s>${inr(pk.mrp)}</s>` : ''}</p>
-      <div class="tags">${pk.fasting ? '<span class="tag">Fasting needed</span>' : '<span class="tag">No fasting</span>'}${pk.gender !== 'both' ? `<span class="tag">${pk.gender === 'male' ? 'Men only' : 'Women only'}</span>` : ''}</div>
-      ${tatRow(pk.tat)}
+      <div class="tags">${fastTag(pk.fasting)}${pk.gender !== 'both' ? `<span class="tag">${pk.gender === 'male' ? 'Men only' : 'Women only'}</span>` : ''}</div>
+      ${fastRow(pk.fasting)}${tatRow(pk.tat)}
       <ul class="pt">${pk.tests.map(x => `<li><b><span>${esc(x.name)}</span><span>${inr(x.price)}</span></b><small>${x.params.map(esc).join(' · ')}</small></li>`).join('')}</ul>
       <button class="go" data-usepkg="${pk.id}" style="margin-top:14px">Open in Package finder</button>`;
     return;
@@ -782,10 +790,10 @@ function detail(n) {
   d.innerHTML = `<p class="lbl">${t.params.length} parameter${t.params.length == 1 ? '' : 's'}</p>
     <p class="what" style="font-size:22px;margin:4px 0 0">${esc(t.name)}</p>
     <p class="big">${inr(t.price)}${t.strike > t.price ? `<s>${inr(t.strike)}</s>` : ''}</p>
-    <div class="tags">${t.fasting ? '<span class="tag">Fasting needed</span>' : '<span class="tag">No fasting</span>'}
+    <div class="tags">${fastTag(t.fasting)}
       ${t.sample.length ? `<span class="tag">Sample: ${esc(t.sample.join(', '))}</span>` : ''}
 </div>
-    ${tatRow(t.tat)}
+    ${fastRow(t.fasting)}${tatRow(t.tat)}
     <ol class="plist">${t.params.map((x, i) => `<li><span>${i + 1}.</span>${hl(x)}</li>`).join('')}</ol>
     ${t.alias.length ? `<p class="aka">Also known as: ${t.alias.slice(0, 8).map(esc).join(' · ')}</p>` : ''}
     ${inPk ? `<button class="go" data-find="${t.id}">See ${inPk} package${inPk == 1 ? '' : 's'} with this test</button>` : '<p class="count">Not in any package — book it on its own.</p>'}`;
@@ -868,7 +876,7 @@ function renderCompare() {
     ['Tests', p => p.tests.length, p => p.tests.length, 'max'],
     ['Parameters', p => p.nParams, p => p.nParams, 'max'],
     ['Price per parameter', p => inr(Math.round(per(p))), per, 'min'],
-    ['Fasting', p => p.fasting ? 'Needed' : 'Not needed', null],
+    ['Fasting', p => p.fasting ? `Needed · ${FAST_TIME}` : 'Not needed', null],
     ['For', p => isKids(p) ? "Kids only" : p.gender === 'male' || forMen(p) && !forWomen(p) ? 'Men' : p.gender === 'female' || forWomen(p) ? 'Women' : 'Everyone', null],
   ];
   const head = `<thead><tr><th></th>${ps.map(p => `<th>${esc(p.name)}<button class="rm" data-uncmp="${p.id}">Remove</button></th>`).join('')}</tr></thead>`;
