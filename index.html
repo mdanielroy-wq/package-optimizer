@@ -281,26 +281,6 @@ body{background:light-dark(linear-gradient(180deg,#FFDDBA 0,#FFEBD7 520px,#FFF3E
 .tag.fast{background:#FFF1E0;color:#8A3B00;font-weight:700;box-shadow:inset 0 0 0 1px #F7B267}
 .fastrow{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#FFF1E0;color:#5a2600;font-size:14px;border-left:4px solid #F26D00}
 .fastrow svg{flex:none}.fastrow b{color:#5a2600}
-.hrow{display:flex;gap:8px;align-items:stretch}.hrow .hit{flex:1}
-.addc{flex:none;min-width:96px;border:2px solid #12A37D;background:var(--card);color:#0E7A5A;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;padding:0 10px;box-shadow:0 2px 8px #7a33001f}
-.addc:hover{background:#E5F7F1}.addc[aria-pressed=true]{background:#12A37D;color:#fff}
-.cmpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--card);box-shadow:0 4px 14px #7a330026;color:var(--ink)}
-.cmpbar>b{font-size:14px;margin-right:4px}
-.cmpbar .oc{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:2px 4px 2px 10px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:var(--c)}
-.cmpbar .oc button{border:0;background:#ffffff33;color:#fff;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:15px;line-height:1}
-.cmpbar .hint2{font-size:13px;color:var(--cardmute,#666)}
-.ovsum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
-.ovsec{margin:12px 0 0;border-radius:10px;padding:10px 12px;background:var(--panel);border-left:5px solid var(--c,#999)}
-.ovsec h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}
-.ovsec ul{margin:0;padding-left:18px;font-size:14px}.ovsec li small{color:var(--cardmute,#666)}
-.ovsec .none{font-size:14px;color:var(--cardmute,#666);margin:0}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
-.ovrec{margin:12px 0 0;padding:12px;border-radius:10px;background:#E5F7F1;color:#0b3d2e;font-size:14px;border-left:5px solid #12A37D}
-.ovrec b{color:#0b3d2e}.ovrec.warn2{background:#FFF1E0;color:#5a2600;border-left-color:#F26D00}.ovrec.warn2 b{color:#5a2600}
-.ovbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.ovbtns .go{margin:0}
-.ghost{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
-@media(max-width:600px){.hrow{flex-direction:column;gap:4px}.addc{min-height:40px;width:100%}}
-.hero label.city{background:rgba(110,35,0,.22)}
 </style>
 </head>
 <body>
@@ -370,7 +350,6 @@ body{background:light-dark(linear-gradient(180deg,#FFDDBA 0,#FFEBD7 520px,#FFF3E
   <section class="tool" id="testView" hidden>
     <div>
       <div class="searchbox"><button class="sclear" id="tclear" type="button" aria-label="Clear search" hidden>×</button><input id="tq" type="search" autocomplete="off" placeholder="Type a test, short name or parameter — e.g. TFT, CBC, LFT" aria-label="Look up a test"></div>
-      <div class="cmpbar" id="tcmpbar" hidden></div>
       <div id="tquickWrap"><p class="hint">Common tests</p><div class="quick" id="tquick"></div></div>
       <p class="count" id="tcount"></p>
       <div class="hits" id="tres" role="listbox" aria-label="Matching tests"></div>
@@ -771,66 +750,7 @@ function render() {
     : !sel.length ? `<div class="empty">No packages match this filter.</div>` : `<div class="empty">No${scope} package includes ${sel.length > 1 ? 'these tests' : 'this test'}${showPart ? '' : ' in full. Tick “Show partial matches” to see packages with some of its parameters'}.</div>`;
 }
 
-let tsel = null, thits = [], tpk = null, phits = [], tcmp = [];
-const OVC = ['#F26D00', '#12A37D', '#7B61FF', '#3B6FE0', '#E0457B', '#0EA5A4'];
-const cmpItem = k => k[0] === 't' ? DB.tests.get([...DB.tests.keys()].find(x => String(x) === k.slice(2))) : DB.packages.find(p => String(p.id) === k.slice(2));
-const inCmp = k => tcmp.includes(k);
-const addBtn = k => `<button class="addc" data-tcmp="${k}" aria-pressed="${inCmp(k)}">${inCmp(k) ? '✓ Added' : '+ Overlap'}</button>`;
-function cmpBar() {
-  const bar = $('tcmpbar');
-  tcmp = tcmp.filter(k => cmpItem(k));
-  if (!tcmp.length) { bar.hidden = true; return; }
-  bar.hidden = false;
-  bar.innerHTML = `<b>Overlap check:</b>` + tcmp.map((k, i) => `<span class="oc" style="--c:${OVC[i % OVC.length]}">${esc(cmpItem(k).name)}<button data-tcmprm="${k}" aria-label="Remove ${esc(cmpItem(k).name)}">×</button></span>`).join('')
-    + (tcmp.length < 2 ? `<span class="hint2">Add one more test to see the overlap</span>` : '') + `<button class="clearall" data-tcmpclear>Clear</button>`;
-}
-// Overlap of 2+ tests/packages: shared parameters, what is unique to each, and the cheapest set that still gives every parameter.
-function overlapView() {
-  const items = tcmp.map(cmpItem), n = items.length;
-  const sets = items.map(it => new Set(it.params.map(norm)));
-  const label = new Map(); items.forEach(it => it.params.forEach(x => { if (!label.has(norm(x))) label.set(norm(x), x); }));
-  const owners = new Map(); sets.forEach((st, i) => st.forEach(k => { if (!owners.has(k)) owners.set(k, []); owners.get(k).push(i); }));
-  const shared = [...owners].filter(([, o]) => o.length > 1);
-  const union = [...owners.keys()];
-  const price = it => it.price || 0, total = items.reduce((s, it) => s + price(it), 0);
-  // cheapest subset that covers every parameter (n ≤ 6 so brute force is fine)
-  let best = null;
-  for (let m = 1; m < (1 << n); m++) {
-    const idx = [...Array(n).keys()].filter(i => m & (1 << i));
-    const cov = new Set(); idx.forEach(i => sets[i].forEach(k => cov.add(k)));
-    if (cov.size !== union.length) continue;
-    const cost = idx.reduce((s, i) => s + price(items[i]), 0);
-    if (!best || cost < best.cost || (cost === best.cost && idx.length < best.idx.length)) best = { idx, cost };
-  }
-  const inside = [];
-  sets.forEach((a, i) => sets.forEach((b, j) => { if (i !== j && a.size && [...a].every(k => b.has(k)) && !(a.size === b.size && i > j)) inside.push([i, j]); }));
-  const nm = i => `<b>${esc(items[i].name)}</b>`;
-  const allN = n === 2 ? 'both' : `all ${n}`;
-  const dot = i => `<span class="dot" style="--c:${OVC[i % OVC.length]}"></span>`;
-  let head, rec;
-  if (!shared.length) {
-    head = 'No overlap — every parameter is different';
-    rec = `<div class="ovrec">Book ${allN} — none of the parameters repeat. Total ${inr(total)}.</div>`;
-  } else {
-    head = `${shared.length} parameter${shared.length > 1 ? 's' : ''} repeat${shared.length > 1 ? '' : 's'} between these tests`;
-    const drop = items.map((_, i) => i).filter(i => !best.idx.includes(i));
-    const insideTxt = inside.length ? inside.map(([i, j]) => `${nm(i)} is fully inside ${nm(j)}.`).join(' ') + ' ' : '';
-    rec = drop.length
-      ? `<div class="ovrec">${insideTxt}Book only ${best.idx.map(nm).join(' + ')} for <b>${inr(best.cost)}</b> instead of ${inr(total)} — you still get all ${union.length} parameters${total - best.cost > 0 ? ` and save <b>${inr(total - best.cost)}</b>` : ''}. Skip ${drop.map(nm).join(', ')}.</div>`
-      : `<div class="ovrec warn2">${insideTxt}Each test has parameters the others don't, so booking ${allN} is needed to get every parameter. The ${shared.length} shared parameter${shared.length > 1 ? 's are' : ' is'} tested more than once.</div>`;
-  }
-  const secShared = shared.length ? `<div class="ovsec" style="--c:#140e0b"><h4>Shared parameters (${shared.length})</h4><ul>${shared.map(([k, o]) => `<li>${esc(label.get(k))} <small>— in ${o.map(i => esc(items[i].name)).join(', ')}</small></li>`).join('')}</ul></div>` : '';
-  const secOnly = items.map((it, i) => {
-    const only = [...sets[i]].filter(k => owners.get(k).length === 1);
-    return `<div class="ovsec" style="--c:${OVC[i % OVC.length]}"><h4>${dot(i)}Only in ${esc(it.name)} (${only.length})</h4>${only.length ? `<ul>${only.map(k => `<li>${esc(label.get(k))}</li>`).join('')}</ul>` : '<p class="none">Nothing unique — every parameter is in another test above.</p>'}</div>`;
-  }).join('');
-  const tests = tcmp.filter(k => k[0] === 't');
-  return `<p class="lbl">Overlap check · ${n} items</p>
-    <p class="what" style="font-size:20px;margin:4px 0 0">${head}</p>
-    <div class="ovsum"><span class="tag">${union.length} parameters in total</span><span class="tag">${shared.length} shared</span><span class="tag">Booked separately: ${inr(total)}</span>${items.some(it => it.fasting) ? fastTag(true) : ''}</div>
-    ${rec}${secShared}${secOnly}
-    <div class="ovbtns">${tests.length ? `<button class="go" data-tcmpfind>Check ${tests.length > 1 ? 'these tests' : 'this test'} in Package finder</button>` : ''}<button class="ghost" data-tcmpclear>Clear overlap check</button></div>`;
-}
+let tsel = null, thits = [], tpk = null, phits = [];
 function lookup() {
   if (!DB) return;
   const q = $('tq').value.trim(), n = norm(q);
@@ -843,18 +763,16 @@ function lookup() {
   if (tsel == null && tpk == null) tpk = phits[0]?.id ?? null;
   if (tpk != null) tsel = null;
   $('tcount').textContent = n.length < 2 ? (q ? 'Type at least 2 letters.' : '') : thits.length || phits.length ? [thits.length ? `${thits.length} matching test${thits.length == 1 ? '' : 's'}` : '', phits.length ? `${phits.length} matching package${phits.length == 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') : `No test or package matches “${q}”.`;
-  cmpBar();
-  $('tres').innerHTML = thits.map(t => `<div class="hrow"><button class="hit" role="option" data-tsel="${t.id}" aria-selected="${t.id === tsel}">
+  $('tres').innerHTML = thits.map(t => `<button class="hit" role="option" data-tsel="${t.id}" aria-selected="${t.id === tsel}">
     <span><b>${esc(t.name)}</b><small>${t.params.length} parameter${t.params.length == 1 ? '' : 's'}${tatText(t.tat) ? ' · TAT ' + esc(tatText(t.tat)) : ''}${t.alias.length ? ' · ' + esc(t.alias.slice(0, 2).join(', ')) : ''}</small></span>
-    <span class="pr">${inr(t.price)}</span></button>${addBtn('t:' + t.id)}</div>`).join('')
-    + (phits.length ? `<p class="grp2">${thits.length ? 'Also sold as a package' : 'Sold as a package'}</p>` + phits.map(p => `<div class="hrow"><button class="hit" role="option" data-tpk="${p.id}" aria-selected="${p.id === tpk}">
+    <span class="pr">${inr(t.price)}</span></button>`).join('')
+    + (phits.length ? `<p class="grp2">${thits.length ? 'Also sold as a package' : 'Sold as a package'}</p>` + phits.map(p => `<button class="hit" role="option" data-tpk="${p.id}" aria-selected="${p.id === tpk}">
     <span><b><span class="kind">Package</span>${esc(p.name)}</b><small>${p.tests.length} test${p.tests.length == 1 ? '' : 's'} · ${p.nParams} parameters${tatText(p.tat) ? ' · TAT ' + esc(tatText(p.tat)) : ''}</small></span>
-    <span class="pr">${inr(p.price)}</span></button>${addBtn('p:' + p.id)}</div>`).join('') : '');
+    <span class="pr">${inr(p.price)}</span></button>`).join('') : '');
   detail(n);
 }
 function detail(n) {
   const t = DB.tests.get(tsel), d = $('tdetail');
-  if (tcmp.length >= 2) { d.innerHTML = overlapView(); return; }
   const pk = tpk != null && DB.packages.find(p => p.id === tpk);
   if (pk) {
     d.innerHTML = `<p class="lbl">Package · ${pk.tests.length} test${pk.tests.length == 1 ? '' : 's'} · ${pk.nParams} parameters</p>
@@ -863,7 +781,7 @@ function detail(n) {
       <div class="tags">${fastTag(pk.fasting)}${pk.gender !== 'both' ? `<span class="tag">${pk.gender === 'male' ? 'Men only' : 'Women only'}</span>` : ''}</div>
       ${fastRow(pk.fasting)}${tatRow(pk.tat)}
       <ul class="pt">${pk.tests.map(x => `<li><b><span>${esc(x.name)}</span><span>${inr(x.price)}</span></b><small>${x.params.map(esc).join(' · ')}</small></li>`).join('')}</ul>
-      <div class="ovbtns"><button class="go" data-usepkg="${pk.id}">Open in Package finder</button>${inCmp('p:' + pk.id) ? '' : `<button class="ghost" data-tcmp="p:${pk.id}">+ Add to overlap check</button>`}</div>`;
+      <button class="go" data-usepkg="${pk.id}" style="margin-top:14px">Open in Package finder</button>`;
     return;
   }
   if (!t) { d.innerHTML = `<p class="lbl">Test details</p><p class="what">Search a test to see its parameters</p><p class="sub">Try a short name like TFT, CBC or LFT, or a parameter like Ferritin.</p>`; return; }
@@ -878,7 +796,7 @@ function detail(n) {
     ${fastRow(t.fasting)}${tatRow(t.tat)}
     <ol class="plist">${t.params.map((x, i) => `<li><span>${i + 1}.</span>${hl(x)}</li>`).join('')}</ol>
     ${t.alias.length ? `<p class="aka">Also known as: ${t.alias.slice(0, 8).map(esc).join(' · ')}</p>` : ''}
-    <div class="ovbtns">${inPk ? `<button class="go" data-find="${t.id}">See ${inPk} package${inPk == 1 ? '' : 's'} with this test</button>` : '<p class="count">Not in any package — book it on its own.</p>'}${inCmp('t:' + t.id) ? '' : `<button class="ghost" data-tcmp="t:${t.id}">+ Add to overlap check</button>`}</div>`;
+    ${inPk ? `<button class="go" data-find="${t.id}">See ${inPk} package${inPk == 1 ? '' : 's'} with this test</button>` : '<p class="count">Not in any package — book it on its own.</p>'}`;
 }
 
 const GROUPS = [
@@ -1036,10 +954,6 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rmpf]')) { pf = null; store.set('pf', null); render(); }
   const rm = e.target.closest('[data-rm]'); if (rm) { picked = picked.filter(id => String(id) !== rm.dataset.rm); store.set('picked', picked); render(); }
   const tb = e.target.closest('[data-tab]'); if (tb) tab(tb.dataset.tab);
-  const tc = e.target.closest('[data-tcmp]'); if (tc) { const k = tc.dataset.tcmp; tcmp = inCmp(k) ? tcmp.filter(x => x !== k) : [...tcmp, k].slice(-6); lookup(); return; }
-  const tr = e.target.closest('[data-tcmprm]'); if (tr) { tcmp = tcmp.filter(x => x !== tr.dataset.tcmprm); lookup(); return; }
-  if (e.target.closest('[data-tcmpclear]')) { tcmp = []; lookup(); return; }
-  if (e.target.closest('[data-tcmpfind]')) { const ids = tcmp.filter(k => k[0] === 't').map(k => cmpItem(k).id); picked = [...new Set(ids)]; pf = null; store.set('picked', picked); store.set('pf', null); render(); tab('packages'); scrollTo(0, 0); return; }
   const ts = e.target.closest('[data-tsel]'); if (ts) { tsel = [...DB.tests.keys()].find(k => String(k) === ts.dataset.tsel); tpk = null; lookup(); }
   const tp = e.target.closest('[data-tpk]'); if (tp) { tpk = DB.packages.find(p => String(p.id) === tp.dataset.tpk)?.id ?? null; tsel = null; lookup(); }
   if (e.target.closest('[data-clearall]')) { picked = []; pf = null; store.set('picked', picked); store.set('pf', null); $('q').value = ''; render(); $('q').focus(); }
